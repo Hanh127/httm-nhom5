@@ -1,8 +1,7 @@
-"""FastAPI Backend + WebSocket + Optional MQTT Bridge for Smart Parking (Nhóm 5)."""
+"""FastAPI Backend + WebSocket + Optional MQTT Bridge (MySQL 8.0) for Smart Parking (Nhóm 5)."""
 
 from __future__ import annotations
 
-import asyncio
 import json
 import math
 import os
@@ -17,7 +16,14 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from co_so_du_lieu import TARIFF_VND_PER_HOUR, db_session, init_db
+from co_so_du_lieu import (
+    TARIFF_VND_PER_HOUR,
+    db_session,
+    execute_sql,
+    init_db,
+    query_all,
+    query_one,
+)
 
 BASE_DIR = Path(__file__).parent
 STATIC_DIR = BASE_DIR / "giao_dien"
@@ -28,9 +34,6 @@ MQTT_BROKER = os.getenv("MQTT_BROKER", "localhost")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
 
 
-# ---------------------------------------------------------------------------
-# In-memory live hardware/gate state (synced with DB & WebSocket clients)
-# ---------------------------------------------------------------------------
 class LiveState:
     def __init__(self) -> None:
         self.gate_alpr: dict[str, dict[str, Any]] = {
@@ -58,7 +61,7 @@ class WSManager:
             self.connections.remove(ws)
 
     async def broadcast(self, event: str, payload: dict[str, Any]) -> None:
-        msg = json.dumps({"event": event, "data": payload}, ensure_ascii=False)
+        msg = json.dumps({"event": event, "data": payload}, ensure_ascii=False, default=float)
         dead: list[WebSocket] = []
         for ws in list(self.connections):
             try:
@@ -73,7 +76,6 @@ ws_manager = WSManager()
 
 
 def publish_mqtt(topic: str, payload: dict[str, Any]) -> None:
-    """Publish command to ESP32-S3 if MQTT client is connected."""
     client = getattr(app.state, "mqtt_client", None)
     if client is not None:
         try:
@@ -84,66 +86,49 @@ def publish_mqtt(topic: str, payload: dict[str, Any]) -> None:
 
 def add_log(source: str, message: str, level: str = "info", conn=None) -> None:
     now_iso = datetime.now().isoformat(timespec="seconds")
+    sql = "INSERT INTO system_logs (level, source, message, created_at) VALUES (%s, %s, %s, %s)"
     if conn is not None:
-        conn.execute(
-            "INSERT INTO system_logs (level, source, message, created_at) VALUES (?, ?, ?, ?)",
-            (level, source, message, now_iso),
-        )
+        execute_sql(conn, sql, (level, source, message, now_iso))
         return
     with db_session() as own_conn:
-        own_conn.execute(
-            "INSERT INTO system_logs (level, source, message, created_at) VALUES (?, ?, ?, ?)",
-            (level, source, message, now_iso),
-        )
+        execute_sql(own_conn, sql, (level, source, message, now_iso))
 
 
 def compute_fee(time_in_iso: str, time_out_iso: str, vehicle_type: str) -> int:
     t_in = datetime.fromisoformat(time_in_iso)
     t_out = datetime.fromisoformat(time_out_iso)
     hours = max(1, math.ceil((t_out - t_in).total_seconds() / 3600.0))
-    rate = TARIFF_VND_PER_HOUR.get(vehicle_type, 10000)
-    return hours * rate
+    return hours * TARIFF_VND_PER_HOUR.get(vehicle_type, 10000)
 
 
 def normalize_plate_cmp(plate: Optional[str]) -> str:
-    if not plate:
-        return ""
-    return "".join(ch for ch in plate.upper() if ch.isalnum())
+    return "".join(ch for ch in plate.upper() if ch.isalnum()) if plate else ""
 
 
 def snapshot_url_from_path(raw_path: Optional[str]) -> Optional[str]:
-    if not raw_path:
-        return None
-    return f"/snapshots/{Path(raw_path).name}"
+    return f"/snapshots/{Path(raw_path).name}" if raw_path else None
 
 
 def build_dashboard_snapshot() -> dict[str, Any]:
     with db_session() as conn:
-        slots = [dict(r) for r in conn.execute("SELECT * FROM parking_slots ORDER BY slot_id").fetchall()]
-        active_sessions = [
-            dict(r)
-            for r in conn.execute(
-                "SELECT * FROM parking_sessions WHERE status IN ('parked', 'awaiting_cash', 'alert_mismatch') ORDER BY id DESC"
-            ).fetchall()
-        ]
-        recent_sessions = [
-            dict(r)
-            for r in conn.execute("SELECT * FROM parking_sessions ORDER BY id DESC LIMIT 15").fetchall()
-        ]
-        logs = [dict(r) for r in conn.execute("SELECT * FROM system_logs ORDER BY id DESC LIMIT 20").fetchall()]
-        cards = [
-            dict(r)
-            for r in conn.execute(
-                """
-                SELECT c.*, m.student_id, m.full_name, m.balance, m.registered_plate
-                FROM cards c
-                LEFT JOIN members m ON c.rfid_uid = m.rfid_uid
-                ORDER BY c.card_type, c.rfid_uid
-                """
-            ).fetchall()
-        ]
-
-        rev_row = conn.execute(
+        slots = query_all(conn, "SELECT * FROM parking_slots ORDER BY slot_id")
+        active_sessions = query_all(
+            conn,
+            "SELECT * FROM parking_sessions WHERE status IN ('parked', 'awaiting_cash', 'alert_mismatch') ORDER BY id DESC",
+        )
+        recent_sessions = query_all(conn, "SELECT * FROM parking_sessions ORDER BY id DESC LIMIT 15")
+        logs = query_all(conn, "SELECT * FROM system_logs ORDER BY id DESC LIMIT 20")
+        cards = query_all(
+            conn,
+            """
+            SELECT c.*, m.student_id, m.full_name, m.balance, m.registered_plate
+            FROM cards c
+            LEFT JOIN members m ON c.rfid_uid = m.rfid_uid
+            ORDER BY c.card_type, c.rfid_uid
+            """,
+        )
+        rev_row = query_one(
+            conn,
             """
             SELECT
                 COALESCE(SUM(CASE WHEN status = 'completed' THEN fee ELSE 0 END), 0) AS total_revenue,
@@ -151,9 +136,10 @@ def build_dashboard_snapshot() -> dict[str, Any]:
                 COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'cash' THEN fee ELSE 0 END), 0) AS cash_revenue,
                 COUNT(CASE WHEN status = 'completed' THEN 1 END) AS completed_count
             FROM parking_sessions
-            """
-        ).fetchone()
+            """,
+        )
 
+    revenue = {k: int(v or 0) for k, v in (rev_row or {}).items()}
     empty_count = sum(1 for s in slots if s["status"] == "empty")
     return {
         "slots": slots,
@@ -167,7 +153,7 @@ def build_dashboard_snapshot() -> dict[str, Any]:
         "recent_sessions": recent_sessions,
         "cards": cards,
         "logs": logs,
-        "revenue": dict(rev_row) if rev_row else {},
+        "revenue": revenue,
     }
 
 
@@ -196,7 +182,7 @@ async def lifespan(app_instance: FastAPI):
         app_instance.state.mqtt_client.disconnect()
 
 
-app = FastAPI(title="Smart Parking Nhóm 5 API", lifespan=lifespan)
+app = FastAPI(title="Smart Parking Nhóm 5 API (MySQL)", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -207,9 +193,6 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.mount("/snapshots", StaticFiles(directory=SNAPSHOT_DIR), name="snapshots")
 
 
-# ---------------------------------------------------------------------------
-# Pydantic Models
-# ---------------------------------------------------------------------------
 class ALPREventIn(BaseModel):
     gate: Literal["in", "out"]
     vehicle_type: Optional[str] = "oto"
@@ -258,9 +241,6 @@ class TopupIn(BaseModel):
     amount: int = Field(gt=0, le=5000000)
 
 
-# ---------------------------------------------------------------------------
-# Frontend Page Routes
-# ---------------------------------------------------------------------------
 @app.get("/")
 async def serve_dashboard() -> FileResponse:
     return FileResponse(STATIC_DIR / "bang_dieu_khien.html")
@@ -271,9 +251,6 @@ async def serve_member_app() -> FileResponse:
     return FileResponse(STATIC_DIR / "ung_dung_sinh_vien.html")
 
 
-# ---------------------------------------------------------------------------
-# WebSocket Endpoint
-# ---------------------------------------------------------------------------
 @app.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket) -> None:
     await ws_manager.connect(ws)
@@ -285,9 +262,6 @@ async def websocket_endpoint(ws: WebSocket) -> None:
         ws_manager.disconnect(ws)
 
 
-# ---------------------------------------------------------------------------
-# Dashboard & Hardware APIs
-# ---------------------------------------------------------------------------
 @app.get("/api/dashboard/state")
 async def get_dashboard_state() -> dict[str, Any]:
     return build_dashboard_snapshot()
@@ -319,93 +293,100 @@ async def handle_rfid_scan(scan: RFIDScanIn) -> dict[str, Any]:
     img_url = gate_info.get("image_url")
 
     with db_session() as conn:
-        card = conn.execute("SELECT * FROM cards WHERE rfid_uid = ?", (scan.rfid_uid,)).fetchone()
+        card = query_one(conn, "SELECT * FROM cards WHERE rfid_uid = %s", (scan.rfid_uid,))
         if card is None:
             add_log("RFID", f"Thẻ không hợp lệ tại cổng {scan.gate.upper()}: {scan.rfid_uid}", "warning", conn=conn)
-        elif card["is_locked"]:
+            conn.commit()
+            await push_dashboard_update()
+            raise HTTPException(status_code=404, detail="Thẻ RFID không tồn tại trong hệ thống")
+
+        if card["is_locked"]:
             state.last_alert = {"type": "locked_card", "message": f"Thẻ {scan.rfid_uid} đang bị KHÓA!", "time": now_iso}
             add_log("SECURITY", f"Từ chối thẻ bị khóa: {scan.rfid_uid}", "danger", conn=conn)
             publish_mqtt(f"parking/gate/{scan.gate}/cmd", {"open": False, "lcd_l1": "THE BI KHOA!", "lcd_l2": scan.rfid_uid[:16]})
-        if card is None:
-            raise HTTPException(status_code=404, detail="Thẻ RFID không tồn tại trong hệ thống")
-        if card["is_locked"]:
+            conn.commit()
+            await push_dashboard_update()
             raise HTTPException(status_code=403, detail="Thẻ đang bị khóa")
 
         if scan.gate == "in":
-            existing = conn.execute(
-                "SELECT id FROM parking_sessions WHERE rfid_uid = ? AND status IN ('parked', 'awaiting_cash')",
+            existing = query_one(
+                conn,
+                "SELECT id FROM parking_sessions WHERE rfid_uid = %s AND status IN ('parked', 'awaiting_cash')",
                 (scan.rfid_uid,),
-            ).fetchone()
+            )
             if existing:
                 raise HTTPException(status_code=409, detail="Thẻ này đang ở trong bãi, chưa ra cổng")
 
-            # Check member balance if member card
             if card["card_type"] == "member":
-                member = conn.execute("SELECT * FROM members WHERE rfid_uid = ?", (scan.rfid_uid,)).fetchone()
+                member = query_one(conn, "SELECT * FROM members WHERE rfid_uid = %s", (scan.rfid_uid,))
                 if member and member["balance"] < 10000:
                     raise HTTPException(status_code=402, detail="Số dư ví thành viên không đủ (tối thiểu 10.000đ)")
 
-            conn.execute(
+            execute_sql(
+                conn,
                 """
                 INSERT INTO parking_sessions (rfid_uid, card_type, vehicle_type, plate_in, image_in, time_in, status)
-                VALUES (?, ?, ?, ?, ?, ?, 'parked')
+                VALUES (%s, %s, %s, %s, %s, %s, 'parked')
                 """,
                 (scan.rfid_uid, card["card_type"], detected_vtype, detected_plate, img_url, now_iso),
             )
-            conn.execute("UPDATE cards SET in_use = 1 WHERE rfid_uid = ?", (scan.rfid_uid,))
+            execute_sql(conn, "UPDATE cards SET in_use = 1 WHERE rfid_uid = %s", (scan.rfid_uid,))
             state.gate_barrier["in"] = "open"
             state.last_alert = None
             add_log("GATE_IN", f"Xe vào ({card['card_type']}): {detected_plate} | Thẻ {scan.rfid_uid}", conn=conn)
             publish_mqtt("parking/gate/in/cmd", {"open": True, "lcd_l1": "MOI XE VAO", "lcd_l2": detected_plate[:16]})
-            return_payload = {"action": "open_gate_in", "plate": detected_plate, "card_type": card["card_type"]}
-            # Commit happens on context exit; broadcast after
             conn.commit()
             await push_dashboard_update()
-            return return_payload
+            return {"action": "open_gate_in", "plate": detected_plate, "card_type": card["card_type"]}
 
-        # GATE OUT: Anti-Theft matching + Billing
-        session = conn.execute(
-            "SELECT * FROM parking_sessions WHERE rfid_uid = ? AND status IN ('parked', 'alert_mismatch') ORDER BY id DESC LIMIT 1",
+        session = query_one(
+            conn,
+            "SELECT * FROM parking_sessions WHERE rfid_uid = %s AND status IN ('parked', 'alert_mismatch') ORDER BY id DESC LIMIT 1",
             (scan.rfid_uid,),
-        ).fetchone()
+        )
         if session is None:
             raise HTTPException(status_code=404, detail="Không tìm thấy lượt vào đang hoạt động cho thẻ này")
 
         plate_in_cmp = normalize_plate_cmp(session["plate_in"])
         plate_out_cmp = normalize_plate_cmp(detected_plate)
         if plate_in_cmp and plate_out_cmp and plate_in_cmp != "UNKNOWN" and plate_out_cmp != "UNKNOWN" and plate_in_cmp != plate_out_cmp:
-            conn.execute(
-                "UPDATE parking_sessions SET status = 'alert_mismatch', plate_out = ?, image_out = ? WHERE id = ?",
+            execute_sql(
+                conn,
+                "UPDATE parking_sessions SET status = 'alert_mismatch', plate_out = %s, image_out = %s WHERE id = %s",
                 (detected_plate, img_url, session["id"]),
             )
             msg = f"CẢNH BÁO TRÁO XE! Thẻ {scan.rfid_uid}: Vào [{session['plate_in']}] != Ra [{detected_plate}]"
             state.last_alert = {"type": "mismatch", "message": msg, "time": now_iso}
             add_log("SECURITY", msg, "danger", conn=conn)
             publish_mqtt("parking/gate/out/cmd", {"open": False, "lcd_l1": "SAI BIEN SO!", "lcd_l2": "KHONG MO CONG"})
+            conn.commit()
+            await push_dashboard_update()
             raise HTTPException(status_code=403, detail=msg)
 
         fee = compute_fee(session["time_in"], now_iso, session["vehicle_type"])
 
         if session["card_type"] == "member":
-            member = conn.execute("SELECT * FROM members WHERE rfid_uid = ?", (scan.rfid_uid,)).fetchone()
+            member = query_one(conn, "SELECT * FROM members WHERE rfid_uid = %s", (scan.rfid_uid,))
             if member and member["balance"] < fee:
                 raise HTTPException(status_code=402, detail=f"Ví thành viên không đủ ({member['balance']:,}đ < {fee:,}đ)")
 
             if member:
-                conn.execute("UPDATE members SET balance = balance - ? WHERE id = ?", (fee, member["id"]))
-                conn.execute(
-                    "INSERT INTO transactions (student_id, rfid_uid, tx_type, amount, description, created_at) VALUES (?, ?, 'parking_fee_wallet', ?, ?, ?)",
+                execute_sql(conn, "UPDATE members SET balance = balance - %s WHERE id = %s", (fee, member["id"]))
+                execute_sql(
+                    conn,
+                    "INSERT INTO transactions (student_id, rfid_uid, tx_type, amount, description, created_at) VALUES (%s, %s, 'parking_fee_wallet', %s, %s, %s)",
                     (member["student_id"], scan.rfid_uid, -fee, f"Trừ phí đỗ xe {detected_plate}", now_iso),
                 )
-            conn.execute(
+            execute_sql(
+                conn,
                 """
                 UPDATE parking_sessions
-                SET plate_out = ?, image_out = ?, time_out = ?, fee = ?, payment_method = 'wallet', status = 'completed'
-                WHERE id = ?
+                SET plate_out = %s, image_out = %s, time_out = %s, fee = %s, payment_method = 'wallet', status = 'completed'
+                WHERE id = %s
                 """,
                 (detected_plate, img_url, now_iso, fee, session["id"]),
             )
-            conn.execute("UPDATE cards SET in_use = 0 WHERE rfid_uid = ?", (scan.rfid_uid,))
+            execute_sql(conn, "UPDATE cards SET in_use = 0 WHERE rfid_uid = %s", (scan.rfid_uid,))
             state.gate_barrier["out"] = "open"
             state.last_alert = None
             add_log("GATE_OUT", f"Thành viên ra: {detected_plate} | Trừ ví {fee:,}đ", conn=conn)
@@ -414,12 +395,12 @@ async def handle_rfid_scan(scan: RFIDScanIn) -> dict[str, Any]:
             await push_dashboard_update()
             return {"action": "open_gate_out", "payment": "wallet", "fee": fee, "plate": detected_plate}
 
-        # Guest card: wait for cash confirmation from guard (web button or physical button)
-        conn.execute(
+        execute_sql(
+            conn,
             """
             UPDATE parking_sessions
-            SET plate_out = ?, image_out = ?, time_out = ?, fee = ?, payment_method = 'cash', status = 'awaiting_cash'
-            WHERE id = ?
+            SET plate_out = %s, image_out = %s, time_out = %s, fee = %s, payment_method = 'cash', status = 'awaiting_cash'
+            WHERE id = %s
             """,
             (detected_plate, img_url, now_iso, fee, session["id"]),
         )
@@ -434,7 +415,7 @@ async def handle_rfid_scan(scan: RFIDScanIn) -> dict[str, Any]:
 async def confirm_cash_payment(body: CashConfirmIn) -> dict[str, Any]:
     now_iso = datetime.now().isoformat(timespec="seconds")
     with db_session() as conn:
-        session = conn.execute("SELECT * FROM parking_sessions WHERE id = ?", (body.session_id,)).fetchone()
+        session = query_one(conn, "SELECT * FROM parking_sessions WHERE id = %s", (body.session_id,))
         if session is None:
             raise HTTPException(status_code=404, detail="Không tìm thấy phiên đỗ xe")
         if session["status"] not in ("awaiting_cash", "parked"):
@@ -442,13 +423,15 @@ async def confirm_cash_payment(body: CashConfirmIn) -> dict[str, Any]:
 
         fee = session["fee"] or compute_fee(session["time_in"], now_iso, session["vehicle_type"])
         time_out = session["time_out"] or now_iso
-        conn.execute(
-            "UPDATE parking_sessions SET time_out = ?, fee = ?, payment_method = 'cash', status = 'completed' WHERE id = ?",
+        execute_sql(
+            conn,
+            "UPDATE parking_sessions SET time_out = %s, fee = %s, payment_method = 'cash', status = 'completed' WHERE id = %s",
             (time_out, fee, session["id"]),
         )
-        conn.execute("UPDATE cards SET in_use = 0 WHERE rfid_uid = ?", (session["rfid_uid"],))
-        conn.execute(
-            "INSERT INTO transactions (student_id, rfid_uid, tx_type, amount, description, created_at) VALUES (NULL, ?, 'parking_fee_cash', ?, ?, ?)",
+        execute_sql(conn, "UPDATE cards SET in_use = 0 WHERE rfid_uid = %s", (session["rfid_uid"],))
+        execute_sql(
+            conn,
+            "INSERT INTO transactions (student_id, rfid_uid, tx_type, amount, description, created_at) VALUES (NULL, %s, 'parking_fee_cash', %s, %s, %s)",
             (session["rfid_uid"], fee, f"Thu tiền mặt vãng lai {session['plate_in']}", now_iso),
         )
 
@@ -482,8 +465,9 @@ async def update_slots(body: SlotsUpdateIn) -> dict[str, Any]:
     now_iso = datetime.now().isoformat(timespec="seconds")
     with db_session() as conn:
         for item in body.slots:
-            conn.execute(
-                "UPDATE parking_slots SET status = ?, distance_cm = ?, updated_at = ? WHERE slot_id = ?",
+            execute_sql(
+                conn,
+                "UPDATE parking_slots SET status = %s, distance_cm = %s, updated_at = %s WHERE slot_id = %s",
                 (item.status, item.distance_cm, now_iso, item.slot_id),
             )
     await push_dashboard_update()
@@ -505,33 +489,31 @@ async def update_lighting(body: LightingUpdateIn) -> dict[str, Any]:
     return {"ok": True, "lighting": state.lighting}
 
 
-# ---------------------------------------------------------------------------
-# Hướng cải tiến 2: Lost-card lookup & Remote card lock
-# ---------------------------------------------------------------------------
 @app.get("/api/sessions/search")
 async def search_sessions(q: str = Query(default="")) -> dict[str, Any]:
     term = f"%{q.strip()}%"
     with db_session() as conn:
-        rows = conn.execute(
+        rows = query_all(
+            conn,
             """
             SELECT * FROM parking_sessions
-            WHERE plate_in LIKE ? OR plate_out LIKE ? OR rfid_uid LIKE ?
+            WHERE plate_in LIKE %s OR plate_out LIKE %s OR rfid_uid LIKE %s
             ORDER BY id DESC LIMIT 30
             """,
             (term, term, term),
-        ).fetchall()
-    return {"items": [dict(r) for r in rows]}
+        )
+    return {"items": rows}
 
 
 @app.post("/api/cards/{rfid_uid}/toggle-lock")
 async def toggle_card_lock(rfid_uid: str) -> dict[str, Any]:
     with db_session() as conn:
-        card = conn.execute("SELECT * FROM cards WHERE rfid_uid = ?", (rfid_uid,)).fetchone()
+        card = query_one(conn, "SELECT * FROM cards WHERE rfid_uid = %s", (rfid_uid,))
         if card is None:
             raise HTTPException(status_code=404, detail="Không tìm thấy thẻ")
         new_state = 0 if card["is_locked"] else 1
-        conn.execute("UPDATE cards SET is_locked = ? WHERE rfid_uid = ?", (new_state, rfid_uid))
-        conn.execute("UPDATE members SET is_locked = ? WHERE rfid_uid = ?", (new_state, rfid_uid))
+        execute_sql(conn, "UPDATE cards SET is_locked = %s WHERE rfid_uid = %s", (new_state, rfid_uid))
+        execute_sql(conn, "UPDATE members SET is_locked = %s WHERE rfid_uid = %s", (new_state, rfid_uid))
 
     action_text = "KHÓA" if new_state else "MỞ KHÓA"
     add_log("CARD", f"Đã {action_text} thẻ từ xa: {rfid_uid}", "warning" if new_state else "info")
@@ -539,34 +521,27 @@ async def toggle_card_lock(rfid_uid: str) -> dict[str, Any]:
     return {"ok": True, "rfid_uid": rfid_uid, "is_locked": bool(new_state)}
 
 
-# ---------------------------------------------------------------------------
-# Mobile/Web App APIs (Sinh viên / Giảng viên)
-# ---------------------------------------------------------------------------
 @app.get("/api/member/{student_id}")
 async def get_member_profile(student_id: str) -> dict[str, Any]:
     with db_session() as conn:
-        member = conn.execute("SELECT * FROM members WHERE student_id = ?", (student_id,)).fetchone()
+        member = query_one(conn, "SELECT * FROM members WHERE student_id = %s", (student_id,))
         if member is None:
             raise HTTPException(status_code=404, detail="Không tìm thấy mã số sinh viên / cán bộ")
-        sessions = [
-            dict(r)
-            for r in conn.execute(
-                "SELECT * FROM parking_sessions WHERE rfid_uid = ? ORDER BY id DESC LIMIT 15",
-                (member["rfid_uid"],),
-            ).fetchall()
-        ]
-        txs = [
-            dict(r)
-            for r in conn.execute(
-                "SELECT * FROM transactions WHERE student_id = ? ORDER BY id DESC LIMIT 15",
-                (student_id,),
-            ).fetchall()
-        ]
-        slots = [dict(r) for r in conn.execute("SELECT * FROM parking_slots ORDER BY slot_id").fetchall()]
+        sessions = query_all(
+            conn,
+            "SELECT * FROM parking_sessions WHERE rfid_uid = %s ORDER BY id DESC LIMIT 15",
+            (member["rfid_uid"],),
+        )
+        txs = query_all(
+            conn,
+            "SELECT * FROM transactions WHERE student_id = %s ORDER BY id DESC LIMIT 15",
+            (student_id,),
+        )
+        slots = query_all(conn, "SELECT * FROM parking_slots ORDER BY slot_id")
 
     empty_count = sum(1 for s in slots if s["status"] == "empty")
     return {
-        "member": dict(member),
+        "member": member,
         "empty_count": empty_count,
         "total_slots": len(slots),
         "slots": slots,
@@ -579,15 +554,16 @@ async def get_member_profile(student_id: str) -> dict[str, Any]:
 async def topup_member_wallet(body: TopupIn) -> dict[str, Any]:
     now_iso = datetime.now().isoformat(timespec="seconds")
     with db_session() as conn:
-        member = conn.execute("SELECT * FROM members WHERE student_id = ?", (body.student_id,)).fetchone()
+        member = query_one(conn, "SELECT * FROM members WHERE student_id = %s", (body.student_id,))
         if member is None:
             raise HTTPException(status_code=404, detail="Không tìm thấy thành viên")
-        conn.execute("UPDATE members SET balance = balance + ? WHERE student_id = ?", (body.amount, body.student_id))
-        conn.execute(
-            "INSERT INTO transactions (student_id, rfid_uid, tx_type, amount, description, created_at) VALUES (?, ?, 'topup', ?, ?, ?)",
+        execute_sql(conn, "UPDATE members SET balance = balance + %s WHERE student_id = %s", (body.amount, body.student_id))
+        execute_sql(
+            conn,
+            "INSERT INTO transactions (student_id, rfid_uid, tx_type, amount, description, created_at) VALUES (%s, %s, 'topup', %s, %s, %s)",
             (body.student_id, member["rfid_uid"], body.amount, "Nạp tiền ví thành viên (Mô phỏng)", now_iso),
         )
-        updated = conn.execute("SELECT balance FROM members WHERE student_id = ?", (body.student_id,)).fetchone()
+        updated = query_one(conn, "SELECT balance FROM members WHERE student_id = %s", (body.student_id,))
 
     add_log("WALLET", f"Thành viên {body.student_id} nạp +{body.amount:,}đ")
     await push_dashboard_update()

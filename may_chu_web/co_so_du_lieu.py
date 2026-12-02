@@ -1,15 +1,20 @@
-"""SQLite database schema, helpers, and initial seed data for Smart Parking."""
+"""MySQL 8.0 database schema, helpers, and initial seed data for Smart Parking."""
 
 from __future__ import annotations
 
 import os
-import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timedelta
-from pathlib import Path
-from typing import Iterator
+from typing import Any, Iterator
 
-DB_PATH = Path(os.getenv("PARKING_DB_PATH", Path(__file__).parent / "smart_parking.db"))
+import pymysql
+from pymysql.cursors import DictCursor
+
+MYSQL_HOST = os.getenv("MYSQL_HOST", "localhost")
+MYSQL_PORT = int(os.getenv("MYSQL_PORT", "3306"))
+MYSQL_USER = os.getenv("MYSQL_USER", "root")
+MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "123456")
+MYSQL_DB = os.getenv("MYSQL_DB", "smart_parking")
 
 # Pricing in VND per hour (minimum 1 hour block)
 TARIFF_VND_PER_HOUR = {
@@ -18,17 +23,22 @@ TARIFF_VND_PER_HOUR = {
 }
 
 
-def get_connection() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH, timeout=15.0, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode = WAL;")
-    conn.execute("PRAGMA foreign_keys = ON;")
-    return conn
+def get_connection(use_db: bool = True) -> pymysql.connections.Connection:
+    return pymysql.connect(
+        host=MYSQL_HOST,
+        port=MYSQL_PORT,
+        user=MYSQL_USER,
+        password=MYSQL_PASSWORD,
+        database=MYSQL_DB if use_db else None,
+        charset="utf8mb4",
+        cursorclass=DictCursor,
+        autocommit=False,
+    )
 
 
 @contextmanager
-def db_session() -> Iterator[sqlite3.Connection]:
-    conn = get_connection()
+def db_session() -> Iterator[pymysql.connections.Connection]:
+    conn = get_connection(use_db=True)
     try:
         yield conn
         conn.commit()
@@ -39,138 +49,171 @@ def db_session() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def query_one(conn: pymysql.connections.Connection, sql: str, params: tuple = ()) -> dict[str, Any] | None:
+    with conn.cursor() as cur:
+        cur.execute(sql, params)
+        return cur.fetchone()
+
+
+def query_all(conn: pymysql.connections.Connection, sql: str, params: tuple = ()) -> list[dict[str, Any]]:
+    with conn.cursor() as cur:
+        cur.execute(sql, params)
+        return list(cur.fetchall())
+
+
+def execute_sql(conn: pymysql.connections.Connection, sql: str, params: tuple = ()) -> int:
+    with conn.cursor() as cur:
+        cur.execute(sql, params)
+        return cur.lastrowid
+
+
 def init_db() -> None:
-    """Create tables if they do not exist and seed initial demo data once."""
+    """Create MySQL database/tables if missing and seed initial demo data once."""
+    root_conn = get_connection(use_db=False)
+    try:
+        with root_conn.cursor() as cur:
+            cur.execute(
+                f"CREATE DATABASE IF NOT EXISTS `{MYSQL_DB}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+            )
+        root_conn.commit()
+    finally:
+        root_conn.close()
+
     with db_session() as conn:
-        conn.executescript(
+        ddl_statements = [
             """
             CREATE TABLE IF NOT EXISTS members (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                student_id TEXT UNIQUE NOT NULL,
-                full_name TEXT NOT NULL,
-                role TEXT NOT NULL DEFAULT 'Sinh viên',
-                rfid_uid TEXT UNIQUE NOT NULL,
-                registered_plate TEXT NOT NULL,
-                vehicle_type TEXT NOT NULL DEFAULT 'oto',
-                balance INTEGER NOT NULL DEFAULT 0,
-                is_locked INTEGER NOT NULL DEFAULT 0,
-                created_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS cards (
-                rfid_uid TEXT PRIMARY KEY,
-                card_type TEXT NOT NULL CHECK (card_type IN ('member', 'guest')),
-                label TEXT NOT NULL,
-                is_locked INTEGER NOT NULL DEFAULT 0,
-                in_use INTEGER NOT NULL DEFAULT 0
-            );
-
-            CREATE TABLE IF NOT EXISTS parking_slots (
-                slot_id INTEGER PRIMARY KEY,
-                status TEXT NOT NULL DEFAULT 'empty' CHECK (status IN ('empty', 'occupied', 'misaligned', 'error')),
-                distance_cm REAL DEFAULT 0.0,
-                updated_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS parking_sessions (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                rfid_uid TEXT NOT NULL,
-                card_type TEXT NOT NULL,
-                vehicle_type TEXT NOT NULL DEFAULT 'oto',
-                plate_in TEXT NOT NULL,
-                plate_out TEXT,
-                image_in TEXT,
-                image_out TEXT,
-                time_in TEXT NOT NULL,
-                time_out TEXT,
-                fee INTEGER NOT NULL DEFAULT 0,
-                payment_method TEXT,
-                status TEXT NOT NULL DEFAULT 'parked' CHECK (status IN ('parked', 'awaiting_cash', 'completed', 'alert_mismatch'))
-            );
-
-            CREATE TABLE IF NOT EXISTS transactions (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                student_id TEXT,
-                rfid_uid TEXT NOT NULL,
-                tx_type TEXT NOT NULL CHECK (tx_type IN ('topup', 'parking_fee_wallet', 'parking_fee_cash')),
-                amount INTEGER NOT NULL,
-                description TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS system_logs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                level TEXT NOT NULL DEFAULT 'info',
-                source TEXT NOT NULL,
-                message TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                student_id VARCHAR(32) UNIQUE NOT NULL,
+                full_name VARCHAR(120) NOT NULL,
+                role VARCHAR(64) NOT NULL DEFAULT 'Sinh viên',
+                rfid_uid VARCHAR(64) UNIQUE NOT NULL,
+                registered_plate VARCHAR(32) NOT NULL,
+                vehicle_type VARCHAR(16) NOT NULL DEFAULT 'oto',
+                balance INT NOT NULL DEFAULT 0,
+                is_locked TINYINT(1) NOT NULL DEFAULT 0,
+                created_at VARCHAR(32) NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
             """
-        )
+            CREATE TABLE IF NOT EXISTS cards (
+                rfid_uid VARCHAR(64) PRIMARY KEY,
+                card_type ENUM('member', 'guest') NOT NULL,
+                label VARCHAR(120) NOT NULL,
+                is_locked TINYINT(1) NOT NULL DEFAULT 0,
+                in_use TINYINT(1) NOT NULL DEFAULT 0
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS parking_slots (
+                slot_id INT PRIMARY KEY,
+                status ENUM('empty', 'occupied', 'misaligned', 'error') NOT NULL DEFAULT 'empty',
+                distance_cm DOUBLE DEFAULT 0.0,
+                updated_at VARCHAR(32) NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS parking_sessions (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                rfid_uid VARCHAR(64) NOT NULL,
+                card_type VARCHAR(16) NOT NULL,
+                vehicle_type VARCHAR(16) NOT NULL DEFAULT 'oto',
+                plate_in VARCHAR(32) NOT NULL,
+                plate_out VARCHAR(32) NULL,
+                image_in VARCHAR(255) NULL,
+                image_out VARCHAR(255) NULL,
+                time_in VARCHAR(32) NOT NULL,
+                time_out VARCHAR(32) NULL,
+                fee INT NOT NULL DEFAULT 0,
+                payment_method VARCHAR(32) NULL,
+                status ENUM('parked', 'awaiting_cash', 'completed', 'alert_mismatch') NOT NULL DEFAULT 'parked'
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS transactions (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                student_id VARCHAR(32) NULL,
+                rfid_uid VARCHAR(64) NOT NULL,
+                tx_type ENUM('topup', 'parking_fee_wallet', 'parking_fee_cash') NOT NULL,
+                amount INT NOT NULL,
+                description VARCHAR(255) NOT NULL,
+                created_at VARCHAR(32) NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS system_logs (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                level VARCHAR(16) NOT NULL DEFAULT 'info',
+                source VARCHAR(32) NOT NULL,
+                message VARCHAR(255) NOT NULL,
+                created_at VARCHAR(32) NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+        ]
+        for ddl in ddl_statements:
+            execute_sql(conn, ddl)
 
         now = datetime.now()
         now_iso = now.isoformat(timespec="seconds")
 
-        # Seed 4 parking slots (all empty by default when no car is present)
-        if conn.execute("SELECT COUNT(*) FROM parking_slots").fetchone()[0] == 0:
+        if query_one(conn, "SELECT COUNT(*) AS cnt FROM parking_slots")["cnt"] == 0:
             for slot_id in range(1, 5):
-                conn.execute(
-                    "INSERT INTO parking_slots (slot_id, status, distance_cm, updated_at) VALUES (?, 'empty', 46.0, ?)",
+                execute_sql(
+                    conn,
+                    "INSERT INTO parking_slots (slot_id, status, distance_cm, updated_at) VALUES (%s, 'empty', 46.0, %s)",
                     (slot_id, now_iso),
                 )
 
-        # Seed members + cards
-        if conn.execute("SELECT COUNT(*) FROM members").fetchone()[0] == 0:
+        if query_one(conn, "SELECT COUNT(*) AS cnt FROM members")["cnt"] == 0:
             seed_members = [
                 ("24050094", "Nguyễn Thị Yến Thơ", "Sinh viên", "MEM-60D4-001", "60D4-11418", "oto", 150000),
                 ("24050127", "Danh Thị Hồng Hạnh", "Sinh viên", "MEM-62B9-002", "62B9-99296", "oto", 200000),
                 ("24050129", "Lê Quốc Thắng", "Giảng viên", "MEM-60G3-003", "60G3-43187", "xe_tai", 300000),
             ]
             for sid, name, role, uid, plate, vtype, bal in seed_members:
-                conn.execute(
+                execute_sql(
+                    conn,
                     """
                     INSERT INTO members (student_id, full_name, role, rfid_uid, registered_plate, vehicle_type, balance, is_locked, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, 0, %s)
                     """,
                     (sid, name, role, uid, plate, vtype, bal, now_iso),
                 )
-                conn.execute(
-                    "INSERT OR IGNORE INTO cards (rfid_uid, card_type, label, is_locked, in_use) VALUES (?, 'member', ?, 0, 0)",
+                execute_sql(
+                    conn,
+                    "INSERT IGNORE INTO cards (rfid_uid, card_type, label, is_locked, in_use) VALUES (%s, 'member', %s, 0, 0)",
                     (uid, f"Thẻ TV - {name}"),
                 )
 
-            seed_guests = [
-                ("GUEST-001", "Thẻ Vãng Lai #1"),
-                ("GUEST-002", "Thẻ Vãng Lai #2"),
-                ("GUEST-003", "Thẻ Vãng Lai #3"),
-            ]
-            for uid, label in seed_guests:
-                conn.execute(
-                    "INSERT OR IGNORE INTO cards (rfid_uid, card_type, label, is_locked, in_use) VALUES (?, 'guest', ?, 0, 0)",
+            for uid, label in [("GUEST-001", "Thẻ Vãng Lai #1"), ("GUEST-002", "Thẻ Vãng Lai #2"), ("GUEST-003", "Thẻ Vãng Lai #3")]:
+                execute_sql(
+                    conn,
+                    "INSERT IGNORE INTO cards (rfid_uid, card_type, label, is_locked, in_use) VALUES (%s, 'guest', %s, 0, 0)",
                     (uid, label),
                 )
 
-        # Seed 2 sample completed sessions so dashboard stats are non-empty on first run
-        if conn.execute("SELECT COUNT(*) FROM parking_sessions").fetchone()[0] == 0:
+        if query_one(conn, "SELECT COUNT(*) AS cnt FROM parking_sessions")["cnt"] == 0:
             t1_in = (now - timedelta(hours=3, minutes=15)).isoformat(timespec="seconds")
             t1_out = (now - timedelta(hours=1, minutes=5)).isoformat(timespec="seconds")
             t2_in = (now - timedelta(hours=2, minutes=20)).isoformat(timespec="seconds")
             t2_out = (now - timedelta(minutes=35)).isoformat(timespec="seconds")
-            conn.execute(
+            execute_sql(
+                conn,
                 """
                 INSERT INTO parking_sessions (rfid_uid, card_type, vehicle_type, plate_in, plate_out, time_in, time_out, fee, payment_method, status)
                 VALUES
-                    ('MEM-60D4-001', 'member', 'oto', '60D4-11418', '60D4-11418', ?, ?, 30000, 'wallet', 'completed'),
-                    ('GUEST-001', 'guest', 'xe_tai', '62H3-23879', '62H3-23879', ?, ?, 30000, 'cash', 'completed')
+                    ('MEM-60D4-001', 'member', 'oto', '60D4-11418', '60D4-11418', %s, %s, 30000, 'wallet', 'completed'),
+                    ('GUEST-001', 'guest', 'xe_tai', '62H3-23879', '62H3-23879', %s, %s, 30000, 'cash', 'completed')
                 """,
                 (t1_in, t1_out, t2_in, t2_out),
             )
-            conn.execute(
+            execute_sql(
+                conn,
                 """
                 INSERT INTO transactions (student_id, rfid_uid, tx_type, amount, description, created_at)
                 VALUES
-                    ('24050094', 'MEM-60D4-001', 'parking_fee_wallet', -30000, 'Phí đỗ Ô tô (60D4-11418)', ?),
-                    (NULL, 'GUEST-001', 'parking_fee_cash', 30000, 'Thu tiền mặt Xe tải (62H3-23879)', ?)
+                    ('24050094', 'MEM-60D4-001', 'parking_fee_wallet', -30000, 'Phí đỗ Ô tô (60D4-11418)', %s),
+                    (NULL, 'GUEST-001', 'parking_fee_cash', 30000, 'Thu tiền mặt Xe tải (62H3-23879)', %s)
                 """,
                 (t1_out, t2_out),
             )
