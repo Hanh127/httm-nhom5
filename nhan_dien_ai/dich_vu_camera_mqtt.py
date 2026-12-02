@@ -11,7 +11,7 @@ import cv2
 import paho.mqtt.client as mqtt
 import requests
 
-from plate_detector import SmartParkingALPR, draw_annotations
+from nhan_dien_bien_so import SmartParkingALPR, draw_annotations
 
 MQTT_BROKER = os.getenv("MQTT_BROKER", "localhost")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))

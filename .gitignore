@@ -2,6 +2,9 @@ __pycache__/
 *.py[cod]
 *.pt
 *.onnx
+*.db
+*.db-wal
+*.db-shm
 snapshots/
 anh_preview/
 .vscode/

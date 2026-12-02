@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import cv2
 
-from plate_detector import SmartParkingALPR, draw_annotations
+from nhan_dien_bien_so import SmartParkingALPR, draw_annotations
 
 
 def main() -> None:
