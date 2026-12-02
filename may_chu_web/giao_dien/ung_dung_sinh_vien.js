@@ -1,6 +1,24 @@
 const fmtMoney = (v) => `${Number(v || 0).toLocaleString("vi-VN")}đ`;
 let currentMember = null;
 
+function getApiBase() {
+  const saved = (localStorage.getItem("bdu_server_url") || "").trim().replace(/\/+$/, "");
+  if (saved) return saved;
+  // If opened from FastAPI server (e.g. :8000), use relative API path
+  if ((location.protocol === "http:" || location.protocol === "https:") && location.port !== "") {
+    return "";
+  }
+  return "http://192.168.1.100:8000";
+}
+
+function saveServerUrl() {
+  const val = document.getElementById("serverUrlInput").value.trim().replace(/\/+$/, "");
+  localStorage.setItem("bdu_server_url", val);
+  const serverInput = document.getElementById("serverUrlInput");
+if (serverInput) serverInput.value = localStorage.getItem("bdu_server_url") || "";
+loadMember();
+}
+
 function switchMobileTab(tabId, btn) {
   document.querySelectorAll(".m-tab").forEach((el) => el.classList.remove("active"));
   document.querySelectorAll(".mobile-nav button").forEach((el) => el.classList.remove("active"));
@@ -12,7 +30,7 @@ async function loadMember() {
   const sid = document.getElementById("studentIdInput").value.trim();
   if (!sid) return;
   try {
-    const res = await fetch(`/api/member/${encodeURIComponent(sid)}`);
+    const res = await fetch(`${getApiBase()}/api/member/${encodeURIComponent(sid)}`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || "Không tìm thấy tài khoản");
     currentMember = data.member;
@@ -89,23 +107,29 @@ function renderMember(data) {
 
 async function topup(amount) {
   if (!currentMember) return;
-  const res = await fetch("/api/member/topup", {
+  const res = await fetch(`${getApiBase()}/api/member/topup`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ student_id: currentMember.student_id, amount }),
   });
   if (res.ok) {
-    await loadMember();
+    await const serverInput = document.getElementById("serverUrlInput");
+if (serverInput) serverInput.value = localStorage.getItem("bdu_server_url") || "";
+loadMember();
     switchMobileTab("mTabHome", document.querySelectorAll(".mobile-nav button")[0]);
   }
 }
 
 async function toggleMyCard() {
   if (!currentMember) return;
-  const res = await fetch(`/api/cards/${encodeURIComponent(currentMember.rfid_uid)}/toggle-lock`, {
+  const res = await fetch(`${getApiBase()}/api/cards/${encodeURIComponent(currentMember.rfid_uid)}/toggle-lock`, {
     method: "POST",
   });
-  if (res.ok) await loadMember();
+  if (res.ok) await const serverInput = document.getElementById("serverUrlInput");
+if (serverInput) serverInput.value = localStorage.getItem("bdu_server_url") || "";
+loadMember();
 }
 
+const serverInput = document.getElementById("serverUrlInput");
+if (serverInput) serverInput.value = localStorage.getItem("bdu_server_url") || "";
 loadMember();

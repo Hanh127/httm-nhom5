@@ -17,7 +17,7 @@
           <img src="/static/logo_bdu.png" alt="Logo BDU" class="brand-logo" style="width:36px;height:36px;" />
           <strong style="font-size:0.95rem;">ĐH BÌNH DƯƠNG</strong>
         </div>
-        <a href="/" style="color:#ffffff;font-size:0.76rem;background:rgba(255,255,255,0.2);padding:5px 10px;border-radius:999px;">Dashboard ↗</a>
+        <span style="font-size:0.74rem;background:rgba(255,255,255,0.2);padding:4px 10px;border-radius:999px;">Cổng Sinh viên</span>
       </div>
       <div style="font-size:1.3rem;font-weight:800;">Xin chào, <span id="mShortName">Bạn</span> 👋</div>
       <div style="font-size:0.82rem;opacity:0.9;">Chúc bạn một ngày thật tốt nhé!</div>
@@ -132,6 +132,13 @@
           </div>
           <div class="row-actions">
             <button id="mLockBtn" class="danger" onclick="toggleMyCard()">Khóa thẻ khẩn cấp</button>
+          </div>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+            <div style="font-size:0.78rem;color:var(--muted);margin-bottom:6px;">Địa chỉ Máy chủ (khi dùng App trên điện thoại):</div>
+            <div class="row-actions" style="margin-top:0;">
+              <input id="serverUrlInput" placeholder="VD: http://192.168.1.10:8000" style="flex:1;" />
+              <button class="primary" onclick="saveServerUrl()">Lưu IP</button>
+            </div>
           </div>
         </div>
       </div>

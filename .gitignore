@@ -5,6 +5,7 @@ __pycache__/
 *.db
 *.db-wal
 *.db-shm
+node_modules/
 snapshots/
 anh_preview/
 .vscode/

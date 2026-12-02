@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BDU Smart Parking</string>
+    <string name="title_activity_main">BDU Smart Parking</string>
+    <string name="package_name">edu.bdu.smartparking</string>
+    <string name="custom_url_scheme">edu.bdu.smartparking</string>
+</resources>
