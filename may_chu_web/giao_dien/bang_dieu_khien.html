@@ -159,11 +159,15 @@
               </div>
             </div>
 
-            <!-- Card phải: Thông tin thẻ thành viên / Lượt xe (KHÔNG CÓ QR) -->
+            <!-- Card phải: Thông tin thẻ thành viên (KHÔNG CÓ QR) -->
             <div class="card">
               <div class="card-header">
                 <span class="card-title">🪪 Thông tin thẻ thành viên</span>
-                <a href="javascript:void(0)" onclick="switchSection('secMembers', document.querySelectorAll('.nav-item')[2])" style="font-size:0.8rem;font-weight:600;">Xem chi tiết →</a>
+                <select id="spotMemberSelect" onchange="renderSpotlightMember()" style="padding:4px 10px;font-size:0.78rem;border-radius:999px;">
+                  <option value="24050094">Nguyễn Thị Yến Thơ</option>
+                  <option value="24050127">Danh Thị Hồng Hạnh</option>
+                  <option value="24050129">Lê Quốc Thắng</option>
+                </select>
               </div>
               <div class="member-spotlight">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -173,17 +177,17 @@
 
                 <div style="display:flex;align-items:center;gap:12px;justify-content:space-between;">
                   <div style="display:flex;align-items:center;gap:12px;">
-                    <div class="avatar-circle" id="spotAvatar">HH</div>
+                    <div class="avatar-circle" id="spotAvatar">YT</div>
                     <div>
-                      <div style="font-weight:700;color:var(--navy);font-size:0.98rem;" id="spotName">Danh Thị Hồng Hạnh</div>
-                      <div style="font-size:0.78rem;color:var(--muted);" id="spotMssv">MSSV: 24050127</div>
+                      <div style="font-weight:700;color:var(--navy);font-size:0.98rem;" id="spotName">Nguyễn Thị Yến Thơ</div>
+                      <div style="font-size:0.78rem;color:var(--muted);" id="spotMssv">MSSV: 24050094</div>
                       <div style="font-size:0.78rem;color:var(--muted);" id="spotRole">Loại thẻ: Sinh viên</div>
                     </div>
                   </div>
-                  <div style="text-align:right;background:#ffffff;padding:7px 10px;border-radius:10px;border:1px solid #c7d2fe;">
+                  <div style="text-align:right;background:#ffffff;padding:7px 10px;border-radius:10px;border:1px solid var(--border);">
                     <div style="font-size:0.68rem;color:var(--muted);">Mã thẻ RFID</div>
-                    <strong style="font-size:0.78rem;color:var(--primary);" id="spotRfid">MEM-62B9-002</strong>
-                    <div style="font-size:0.74rem;font-weight:700;color:var(--navy);" id="spotPlate">62B9-99296</div>
+                    <strong style="font-size:0.78rem;color:var(--primary);" id="spotRfid">MEM-60D4-001</strong>
+                    <div style="font-size:0.74rem;font-weight:700;color:var(--navy);" id="spotPlate">60D4-11418</div>
                   </div>
                 </div>
 

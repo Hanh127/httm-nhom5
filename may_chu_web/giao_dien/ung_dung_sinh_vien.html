@@ -122,11 +122,13 @@
         <div class="card">
           <div class="card-header"><span class="card-title">Đổi tài khoản Sinh viên / Giảng viên</span></div>
           <div class="row-actions" style="margin-top:0;">
-            <input id="studentIdInput" value="24050127" placeholder="Nhập MSSV..." style="flex:1;" />
+            <input id="studentIdInput" value="24050094" placeholder="Nhập MSSV..." style="flex:1;" />
             <button class="primary" onclick="loadMember()">Đăng nhập</button>
           </div>
-          <div style="font-size:0.78rem;color:var(--muted);margin-top:8px;">
-            TK mẫu: <code>24050127</code> (Hạnh), <code>24050094</code> (Thơ), <code>24050129</code> (Thắng)
+          <div class="row-actions">
+            <button onclick="document.getElementById('studentIdInput').value='24050094';loadMember();">Thẻ Thơ</button>
+            <button onclick="document.getElementById('studentIdInput').value='24050127';loadMember();">Thẻ Hạnh</button>
+            <button onclick="document.getElementById('studentIdInput').value='24050129';loadMember();">Thẻ Thắng</button>
           </div>
           <div class="row-actions">
             <button id="mLockBtn" class="danger" onclick="toggleMyCard()">Khóa thẻ khẩn cấp</button>

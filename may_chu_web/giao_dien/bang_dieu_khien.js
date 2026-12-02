@@ -131,15 +131,9 @@ function renderState(s) {
   document.getElementById("barIn").className = `barrier-bar ${s.gate_barrier.in === "open" ? "open" : ""}`;
   document.getElementById("barOut").className = `barrier-bar ${s.gate_barrier.out === "open" ? "open" : ""}`;
 
-  // Member spotlight card (show member of latest session or first member)
-  const firstMember = s.cards.find((c) => c.card_type === "member") || {};
-  if (firstMember.full_name) {
-    document.getElementById("spotName").textContent = firstMember.full_name;
-    document.getElementById("spotMssv").textContent = `MSSV: ${firstMember.student_id || "--"}`;
-    document.getElementById("spotRfid").textContent = firstMember.rfid_uid;
-    document.getElementById("spotPlate").textContent = firstMember.registered_plate || "--";
-    document.getElementById("spotBalance").textContent = fmtMoney(firstMember.balance);
-  }
+  // Member spotlight card (show selected member: Thơ, Hạnh, Thắng)
+  window.__allCards = s.cards;
+  renderSpotlightMember();
 
   renderGate("In", s.gate_alpr.in, s.gate_barrier.in);
   renderGate("Out", s.gate_alpr.out, s.gate_barrier.out);
@@ -344,6 +338,30 @@ function toggleAutoSim() {
   btn.className = "danger";
   simulateSlotsRandom();
   autoSimTimer = setInterval(simulateSlotsRandom, 3000);
+}
+
+function renderSpotlightMember() {
+  const cards = window.__allCards || [];
+  const sel = document.getElementById("spotMemberSelect");
+  const sid = sel ? sel.value : "24050094";
+  const m = cards.find((c) => c.student_id === sid) || cards.find((c) => c.card_type === "member");
+  if (!m) return;
+  const parts = (m.full_name || "TV").trim().split(" ");
+  const initials = parts.slice(-2).map((w) => w[0]).join("").toUpperCase();
+  document.getElementById("spotAvatar").textContent = initials;
+  document.getElementById("spotName").textContent = m.full_name;
+  document.getElementById("spotMssv").textContent = `MSSV: ${m.student_id || "--"}`;
+  document.getElementById("spotRfid").textContent = m.rfid_uid;
+  document.getElementById("spotPlate").textContent = m.registered_plate || "--";
+  document.getElementById("spotBalance").textContent = fmtMoney(m.balance);
+  const stBadge = document.getElementById("latestStatusBadge");
+  if (m.is_locked) {
+    stBadge.textContent = "ĐÃ KHÓA";
+    stBadge.className = "badge danger";
+  } else {
+    stBadge.textContent = "Đang hoạt động";
+    stBadge.className = "badge ok";
+  }
 }
 
 loadInitialState();
