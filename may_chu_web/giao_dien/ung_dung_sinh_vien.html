@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Thẻ Thành Viên — Smart Parking ĐH Bình Dương</title>
+  <title>Thẻ Thành Viên — ĐH Bình Dương</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -11,73 +11,85 @@
 </head>
 <body>
   <div class="mobile-shell">
-    <header class="mobile-header">
-      <div style="display:flex; align-items:center; gap:10px;">
-        <img src="/static/logo_bdu.png" alt="Logo BDU" class="brand-logo" style="width:38px;height:38px;" />
-        <div>
-          <div style="font-size:0.68rem;opacity:0.85;">TRƯỜNG ĐẠI HỌC</div>
-          <div style="font-size:0.95rem;font-weight:700;">BÌNH DƯƠNG</div>
+    <header class="mobile-hero">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; gap:9px;">
+          <img src="/static/logo_bdu.png" alt="Logo BDU" class="brand-logo" style="width:36px;height:36px;" />
+          <strong style="font-size:0.95rem;">ĐH BÌNH DƯƠNG</strong>
         </div>
+        <a href="/" style="color:#ffffff;font-size:0.76rem;background:rgba(255,255,255,0.2);padding:5px 10px;border-radius:999px;">Dashboard ↗</a>
       </div>
-      <a href="/" style="color:#ffffff;font-size:0.78rem;background:rgba(255,255,255,0.18);padding:5px 10px;border-radius:999px;">Dashboard ↗</a>
+      <div style="font-size:1.3rem;font-weight:800;">Xin chào, <span id="mShortName">Bạn</span> 👋</div>
+      <div style="font-size:0.82rem;opacity:0.9;">Chúc bạn một ngày thật tốt nhé!</div>
     </header>
 
     <div class="mobile-body">
       <!-- TAB 1: TRANG CHỦ -->
       <div id="mTabHome" class="m-tab active">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong style="color:var(--navy);">Thẻ thành viên</strong>
-          <span id="mCardStatus" class="badge ok">Đang hoạt động</span>
-        </div>
+        <!-- Dark Navy Member Card (KHÔNG CÓ QR CODE) -->
+        <div class="member-card-dark">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="vip-badge">👑 Thành viên</span>
+            <span id="mCardStatus" class="badge ok">Đang hoạt động</span>
+          </div>
 
-        <!-- Blue Gradient Member Card (KHÔNG CÓ QR CODE) -->
-        <div class="member-card-blue">
-          <svg class="member-card-bg-svg" viewBox="0 0 180 100">
-            <rect x="20" y="30" width="140" height="65" rx="4" fill="#ffffff"/>
-            <rect x="65" y="10" width="50" height="85" rx="4" fill="#ffffff"/>
-          </svg>
-          <div class="member-card-top">
-            <div>
-              <div id="mName" style="font-size:1.1rem;font-weight:700;">--</div>
-              <div id="mSid" style="font-size:0.8rem;opacity:0.9;">MSSV: --</div>
-              <div id="mRole" style="font-size:0.8rem;opacity:0.9;">Loại thẻ: Thành viên</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="avatar-circle" id="mAvatar">SV</div>
+              <div>
+                <div id="mName" style="font-size:1rem;font-weight:700;">--</div>
+                <div id="mSid" style="font-size:0.78rem;opacity:0.85;">MSSV: --</div>
+                <div id="mRole" style="font-size:0.78rem;opacity:0.85;">Loại thẻ: Sinh viên</div>
+              </div>
             </div>
-            <div style="text-align:right;font-size:0.78rem;background:rgba(255,255,255,0.16);padding:6px 10px;border-radius:10px;">
-              <div style="opacity:0.8;">Mã thẻ RFID</div>
+            <div style="text-align:right;background:rgba(255,255,255,0.12);padding:6px 10px;border-radius:10px;font-size:0.74rem;">
+              <div style="opacity:0.8;">Mã RFID</div>
               <strong id="mRfid">--</strong>
               <div id="mPlate" style="margin-top:2px;font-weight:600;">--</div>
             </div>
           </div>
 
-          <div class="member-card-bottom">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid rgba(255,255,255,0.18);">
             <div>
-              <div style="font-size:0.76rem;opacity:0.85;">Số dư tài khoản</div>
-              <div id="mBalance" style="font-size:1.35rem;font-weight:800;">0đ</div>
+              <div style="font-size:0.74rem;opacity:0.8;">💳 Số dư ví</div>
+              <div id="mBalance" style="font-size:1.3rem;font-weight:800;">0đ</div>
             </div>
-            <button class="btn-white" onclick="switchMobileTab('mTabTopup', document.querySelectorAll('.mobile-nav button')[2])">Nạp tiền +</button>
+            <button style="background:linear-gradient(90deg,#fbbf24,#f59e0b);color:#1e293b;border:none;border-radius:999px;padding:8px 15px;" onclick="switchMobileTab('mTabTopup', document.querySelectorAll('.mobile-nav button')[2])">Nạp tiền →</button>
           </div>
         </div>
 
-        <!-- Thông tin gửi xe gần nhất -->
-        <div class="card">
-          <div class="card-header" style="margin-bottom:8px;">
-            <span class="card-title">🚘 Thông tin gửi xe gần nhất</span>
-          </div>
-          <div id="mLatestSession" class="info-rows" style="font-size:0.83rem;">
-            <div style="color:var(--muted);">Chưa có lượt gửi xe nào.</div>
-          </div>
+        <!-- 6 Quick Tiles -->
+        <div class="quick-grid">
+          <button class="quick-tile" onclick="switchMobileTab('mTabHistory', document.querySelectorAll('.mobile-nav button')[1])">
+            <span class="quick-icon">🚗</span>Vào xe
+          </button>
+          <button class="quick-tile" onclick="switchMobileTab('mTabHistory', document.querySelectorAll('.mobile-nav button')[1])">
+            <span class="quick-icon">🚙</span>Ra xe
+          </button>
+          <button class="quick-tile" onclick="switchMobileTab('mTabHistory', document.querySelectorAll('.mobile-nav button')[1])">
+            <span class="quick-icon">🕒</span>Lịch sử
+          </button>
+          <button class="quick-tile" onclick="switchMobileTab('mTabHome', document.querySelectorAll('.mobile-nav button')[0])">
+            <span class="quick-icon">🔔</span>Thông báo
+          </button>
+          <button class="quick-tile" onclick="switchMobileTab('mTabTopup', document.querySelectorAll('.mobile-nav button')[2])">
+            <span class="quick-icon">💳</span>Thanh toán
+          </button>
+          <button class="quick-tile" onclick="switchMobileTab('mTabAccount', document.querySelectorAll('.mobile-nav button')[3])">
+            <span class="quick-icon">⚙️</span>Cài đặt
+          </button>
         </div>
 
         <!-- Tình trạng bãi xe -->
         <div class="card">
           <div class="card-header" style="margin-bottom:10px;">
             <span class="card-title">Tình trạng bãi xe</span>
-            <span id="mEmptyBadge" class="badge ok">Còn trống 4/4</span>
+            <span id="mEmptyBadge" class="badge ok">Còn trống</span>
           </div>
           <div class="ring-wrap">
             <div id="mRing" class="progress-ring">0%</div>
             <div>
-              <div><strong id="mOccupiedText">0 / 4</strong> đang đỗ xe</div>
+              <div><strong id="mOccupiedText">0 / 4</strong> chỗ đỗ</div>
               <div style="font-size:0.82rem;color:var(--muted);" id="mEmptyText">Còn trống 4 chỗ</div>
             </div>
           </div>
@@ -97,7 +109,6 @@
       <div id="mTabTopup" class="m-tab">
         <div class="card">
           <div class="card-header"><span class="card-title">Nạp tiền vào ví thành viên (Mô phỏng)</span></div>
-          <p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;">Chọn mệnh giá nạp nhanh cho thẻ thành viên của bạn:</p>
           <div class="row-actions">
             <button class="primary" onclick="topup(50000)">+ 50.000đ</button>
             <button class="primary" onclick="topup(100000)">+ 100.000đ</button>
@@ -111,11 +122,11 @@
         <div class="card">
           <div class="card-header"><span class="card-title">Đổi tài khoản Sinh viên / Giảng viên</span></div>
           <div class="row-actions" style="margin-top:0;">
-            <input id="studentIdInput" value="24050094" placeholder="Nhập MSSV..." style="flex:1;" />
+            <input id="studentIdInput" value="24050127" placeholder="Nhập MSSV..." style="flex:1;" />
             <button class="primary" onclick="loadMember()">Đăng nhập</button>
           </div>
           <div style="font-size:0.78rem;color:var(--muted);margin-top:8px;">
-            TK mẫu: <code>24050094</code> (Thơ), <code>24050127</code> (Hạnh), <code>24050129</code> (Thắng)
+            TK mẫu: <code>24050127</code> (Hạnh), <code>24050094</code> (Thơ), <code>24050129</code> (Thắng)
           </div>
           <div class="row-actions">
             <button id="mLockBtn" class="danger" onclick="toggleMyCard()">Khóa thẻ khẩn cấp</button>
@@ -126,7 +137,7 @@
 
     <nav class="mobile-nav">
       <button class="active" onclick="switchMobileTab('mTabHome', this)"><span>🏠</span>Trang chủ</button>
-      <button onclick="switchMobileTab('mTabHistory', this)"><span>🕒</span>Lịch sử</button>
+      <button onclick="switchMobileTab('mTabHistory', this)"><span>📊</span>Thống kê</button>
       <button onclick="switchMobileTab('mTabTopup', this)"><span>💳</span>Nạp tiền</button>
       <button onclick="switchMobileTab('mTabAccount', this)"><span>👤</span>Tài khoản</button>
     </nav>

@@ -24,11 +24,17 @@ async function loadMember() {
 
 function renderMember(data) {
   const m = data.member;
+  const parts = m.full_name.trim().split(" ");
+  const shortName = parts.slice(-2).join(" ");
+  const initials = parts.slice(-2).map((w) => w[0]).join("").toUpperCase();
+
+  document.getElementById("mShortName").textContent = shortName;
+  document.getElementById("mAvatar").textContent = initials;
   document.getElementById("mName").textContent = m.full_name;
   document.getElementById("mSid").textContent = `MSSV: ${m.student_id}`;
-  document.getElementById("mRole").textContent = `Loại thẻ: Thành viên (${m.role})`;
+  document.getElementById("mRole").textContent = `Loại thẻ: ${m.role}`;
   document.getElementById("mRfid").textContent = m.rfid_uid;
-  document.getElementById("mPlate").textContent = `Biển số: ${m.registered_plate}`;
+  document.getElementById("mPlate").textContent = m.registered_plate;
   document.getElementById("mBalance").textContent = fmtMoney(m.balance);
 
   const stBadge = document.getElementById("mCardStatus");
@@ -54,18 +60,6 @@ function renderMember(data) {
   document.getElementById("mOccupiedText").textContent = `${occupied} / ${data.total_slots}`;
   document.getElementById("mEmptyText").textContent = `Còn trống ${data.empty_count} chỗ`;
   document.getElementById("mEmptyBadge").textContent = `Còn trống ${data.empty_count}/${data.total_slots}`;
-
-  // Latest session
-  const latest = data.sessions[0];
-  document.getElementById("mLatestSession").innerHTML = latest
-    ? `
-      <div class="info-row"><span>Biển số:</span><strong>${latest.plate_in}</strong></div>
-      <div class="info-row"><span>Thời gian vào:</span><strong>${latest.time_in}</strong></div>
-      <div class="info-row" style="border:none;">
-        <span>Trạng thái:</span>
-        <span class="badge ${latest.status === "parked" ? "info" : "ok"}">${latest.status === "parked" ? "Đang gửi xe" : `Đã ra (${fmtMoney(latest.fee)})`}</span>
-      </div>`
-    : `<div style="color:var(--muted);">Chưa có lượt gửi xe nào.</div>`;
 
   // History lists
   document.getElementById("mSessionsList").innerHTML = data.sessions.length

@@ -17,12 +17,31 @@ function switchSection(sectionId, btn) {
   if (btn) btn.classList.add("active");
 }
 
+function quickTopSearch() {
+  const q = document.getElementById("topSearchInput").value.trim();
+  switchSection("secMembers", document.querySelectorAll(".nav-item")[2]);
+  document.getElementById("searchQuery").value = q;
+  searchLostCard();
+}
+
+function updateClock() {
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mo = String(d.getMonth() + 1).padStart(2, "0");
+  const el = document.getElementById("clockNow");
+  if (el) el.textContent = `${hh}:${mm} · ${dd}/${mo}/${d.getFullYear()}`;
+}
+setInterval(updateClock, 10000);
+updateClock();
+
 async function loadInitialState() {
   try {
     const data = await api("/api/dashboard/state");
     renderState(data);
   } catch (e) {
-    // ignore if server restarting
+    // ignore while server restarts
   }
 }
 
@@ -40,7 +59,7 @@ function connectWS() {
     if (msg.event === "state_update") renderState(msg.data);
   };
   ws.onclose = () => {
-    badge.textContent = "Chế độ HTTP (Đang nối lại WS...)";
+    badge.textContent = "Chế độ HTTP";
     badge.className = "pill warn";
     setTimeout(connectWS, 3000);
   };
@@ -55,19 +74,31 @@ function renderState(s) {
     alertEl.classList.remove("show");
   }
 
+  const total = Math.max(1, s.total_slots);
   const occupiedCount = s.total_slots - s.empty_count;
+  const occPct = Math.round((occupiedCount / total) * 100);
+  const emptyPct = 100 - occPct;
+
   document.getElementById("kpiTotal").textContent = s.total_slots;
   document.getElementById("kpiOccupied").textContent = occupiedCount;
-  document.getElementById("kpiEmpty").textContent = s.empty_count;
-  document.getElementById("kpiRevenue").textContent = fmtMoney(s.revenue.total_revenue);
+  document.getElementById("kpiOccPct").textContent = `${occPct}%`;
+  document.getElementById("barOcc").style.width = `${occPct}%`;
 
+  document.getElementById("kpiEmpty").textContent = s.empty_count;
+  document.getElementById("kpiEmptyPct").textContent = `${emptyPct}%`;
+  document.getElementById("barEmpty").style.width = `${emptyPct}%`;
+
+  document.getElementById("kpiRevenue").textContent = fmtMoney(s.revenue.total_revenue);
   document.getElementById("lightPill").textContent = `Đèn PWM: ${s.lighting.pwm_percent}% (${s.lighting.label})`;
+
+  const now = new Date();
+  document.getElementById("updateTimePill").textContent =
+    `● Cập nhật: ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
   const svgCount = document.getElementById("completedCountSvg");
-  if (svgCount) svgCount.textContent = `${s.revenue.completed_count || 0} lượt`;
+  if (svgCount) svgCount.textContent = `${s.revenue.completed_count || 0} xe`;
   const bellCount = document.getElementById("bellCount");
   if (bellCount) bellCount.textContent = s.logs.filter((l) => l.level !== "info").length;
-
-  document.getElementById("revTotalCard").textContent = fmtMoney(s.revenue.total_revenue);
 
   const TOP_DOWN_CAR_SVG = (color) => `
     <svg class="bay-car-svg" viewBox="0 0 60 110">
@@ -79,8 +110,7 @@ function renderState(s) {
       <rect x="40" y="9" width="10" height="4" rx="2" fill="#fef08a"/>
     </svg>`;
 
-  // Visual Parking Map (4 Bays)
-  const carColors = ["#f8fafc", "#e11d48", "#f59e0b", "#38bdf8"];
+  const carColors = ["#f8fafc", "#3b82f6", "#e2e8f0", "#ef4444"];
   window.__currentSlots = s.slots;
   document.getElementById("baysRow").innerHTML = s.slots
     .map((slot, i) => {
@@ -101,39 +131,19 @@ function renderState(s) {
   document.getElementById("barIn").className = `barrier-bar ${s.gate_barrier.in === "open" ? "open" : ""}`;
   document.getElementById("barOut").className = `barrier-bar ${s.gate_barrier.out === "open" ? "open" : ""}`;
 
-  // Latest Session / Gate info
-  const latest = s.recent_sessions[0];
-  if (latest) {
-    document.getElementById("latestPlate").textContent = latest.plate_out || latest.plate_in;
-    document.getElementById("latestVtype").textContent = latest.vehicle_type === "xe_tai" ? "Xe tải" : "Ô tô";
-    document.getElementById("latestCardType").textContent = latest.card_type === "member" ? "Thành viên" : "Vãng lai";
-    document.getElementById("latestTimeIn").textContent = latest.time_in;
-    const stBadge = document.getElementById("latestStatusBadge");
-    if (latest.status === "alert_mismatch") {
-      stBadge.textContent = "Cảnh báo sai biển số";
-      stBadge.className = "badge danger";
-    } else if (latest.status === "awaiting_cash") {
-      stBadge.textContent = `Chờ thu ${fmtMoney(latest.fee)}`;
-      stBadge.className = "badge warn";
-    } else {
-      stBadge.textContent = "Đã xác thực";
-      stBadge.className = "badge ok";
-    }
-    const imgUrl = latest.image_in || s.gate_alpr.in.image_url;
-    const latestImgEl = document.getElementById("latestImg");
-    if (imgUrl) {
-      latestImgEl.src = imgUrl;
-      latestImgEl.style.display = "block";
-    } else {
-      latestImgEl.style.display = "none";
-    }
+  // Member spotlight card (show member of latest session or first member)
+  const firstMember = s.cards.find((c) => c.card_type === "member") || {};
+  if (firstMember.full_name) {
+    document.getElementById("spotName").textContent = firstMember.full_name;
+    document.getElementById("spotMssv").textContent = `MSSV: ${firstMember.student_id || "--"}`;
+    document.getElementById("spotRfid").textContent = firstMember.rfid_uid;
+    document.getElementById("spotPlate").textContent = firstMember.registered_plate || "--";
+    document.getElementById("spotBalance").textContent = fmtMoney(firstMember.balance);
   }
 
-  // Gate IN / OUT section
   renderGate("In", s.gate_alpr.in, s.gate_barrier.in);
   renderGate("Out", s.gate_alpr.out, s.gate_barrier.out);
 
-  // Active sessions
   document.getElementById("activeBody").innerHTML = s.active_sessions
     .map(
       (row) => `
@@ -156,7 +166,6 @@ function renderState(s) {
     )
     .join("");
 
-  // Cards table
   document.getElementById("cardsBody").innerHTML = s.cards
     .map(
       (c) => `
@@ -175,7 +184,6 @@ function renderState(s) {
     )
     .join("");
 
-  // History table
   document.getElementById("historyBody").innerHTML = s.recent_sessions
     .map(
       (r) => `
@@ -193,16 +201,17 @@ function renderState(s) {
     )
     .join("");
 
-  // Logs
-  document.getElementById("logList").innerHTML = s.logs
-    .map(
-      (l) => `
-      <div class="log-item">
-        <span><span class="dot ${l.level === "danger" ? "red" : l.level === "warning" ? "amber" : "green"}"></span>${l.message}</span>
-        <span style="color:var(--muted); white-space:nowrap;">${l.created_at.slice(11, 16)}</span>
-      </div>`
-    )
-    .join("");
+  document.getElementById("logList").innerHTML = s.logs.length
+    ? s.logs
+        .map(
+          (l) => `
+          <div class="log-item">
+            <span><span class="dot ${l.level === "danger" ? "red" : l.level === "warning" ? "amber" : "green"}"></span>${l.message}</span>
+            <span style="color:var(--muted); white-space:nowrap;">${l.created_at.slice(11, 16)}</span>
+          </div>`
+        )
+        .join("")
+    : `<div class="log-item"><span><span class="dot green"></span>Cổng vào/ra hoạt động bình thường</span><span>--:--</span></div>`;
 }
 
 function renderGate(suffix, alpr, barrier) {
@@ -307,7 +316,6 @@ async function simulateLighting(lux, pwm) {
 }
 
 let autoSimTimer = null;
-
 async function cycleSlot(slotId) {
   const slots = (window.__currentSlots || []).map((s) => ({
     slot_id: s.slot_id,
@@ -328,11 +336,11 @@ function toggleAutoSim() {
   if (autoSimTimer) {
     clearInterval(autoSimTimer);
     autoSimTimer = null;
-    btn.textContent = "▶ Mô phỏng tự động";
+    btn.textContent = "▶ Mô phỏng";
     btn.className = "primary";
     return;
   }
-  btn.textContent = "⏸ Dừng mô phỏng";
+  btn.textContent = "⏸ Dừng";
   btn.className = "danger";
   simulateSlotsRandom();
   autoSimTimer = setInterval(simulateSlotsRandom, 3000);

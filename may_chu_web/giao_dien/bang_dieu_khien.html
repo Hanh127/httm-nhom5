@@ -24,37 +24,59 @@
 
         <nav class="nav-menu">
           <button class="nav-item active" onclick="switchSection('secOverview', this)">🏠 Tổng quan</button>
-          <button class="nav-item" onclick="switchSection('secVehicles', this)">🚗 Quản lý xe & Cổng</button>
-          <button class="nav-item" onclick="switchSection('secMembers', this)">🪪 Thẻ & Mất thẻ</button>
-          <button class="nav-item" onclick="switchSection('secRevenue', this)">📊 Quản lý doanh thu</button>
-          <button class="nav-item" onclick="switchSection('secDevices', this)">💡 Giám sát thiết bị</button>
-          <a class="nav-item" href="/member" target="_blank">📱 Mở App Sinh viên ↗</a>
+          <button class="nav-item" onclick="switchSection('secVehicles', this)">🚗 Quản lý xe</button>
+          <button class="nav-item" onclick="switchSection('secMembers', this)">👥 Thành viên & Thẻ</button>
+          <button class="nav-item" onclick="switchSection('secRevenue', this)">💰 Doanh thu</button>
+          <button class="nav-item" onclick="switchSection('secDevices', this)">⚙️ Giám sát bãi xe</button>
+          <a class="nav-item" href="/member" target="_blank">📱 App Sinh viên ↗</a>
         </nav>
       </div>
 
       <div class="sidebar-footer">
         <strong>Binh Duong University</strong>
-        <span>Kết nối tri thức · Kiến tạo tương lai</span>
+        <span>Kiến tạo tương lai 💙</span>
       </div>
     </aside>
 
     <!-- Main Area -->
     <div class="main-area">
-      <header class="topbar">
-        <div>
-          <h1>Smart Campus Parking</h1>
-          <p>Hệ thống bãi đỗ xe ngoài trời thông minh (Ô tô & Xe tải) — Nhóm 5</p>
-        </div>
-        <div class="topbar-right">
-          <span id="wsStatus" class="pill warn">Đang kết nối...</span>
-          <button class="bell-btn" title="Cảnh báo hệ thống" onclick="switchSection('secOverview', document.querySelectorAll('.nav-item')[0])">
-            🔔<span id="bellCount" class="bell-badge">0</span>
-          </button>
-          <div class="admin-chip">
-            <span class="admin-avatar">BV</span>
-            <span>admin</span>
+      <!-- Hero Banner -->
+      <header class="hero-banner">
+        <div class="hero-top">
+          <div class="search-pill">
+            <span>🔍</span>
+            <input id="topSearchInput" placeholder="Tìm kiếm xe, thẻ, thành viên..." onkeydown="if(event.key==='Enter'){quickTopSearch()}" />
+          </div>
+          <div class="topbar-right">
+            <span id="wsStatus" class="pill warn">Đang kết nối...</span>
+            <button class="bell-btn" title="Cảnh báo hệ thống" onclick="switchSection('secOverview', document.querySelectorAll('.nav-item')[0])">
+              🔔<span id="bellCount" class="bell-badge">0</span>
+            </button>
+            <div class="admin-chip">
+              <span class="admin-avatar">N5</span>
+              <span>Nhóm 5</span>
+            </div>
           </div>
         </div>
+
+        <div class="hero-greeting">
+          <h1>Xin chào, Nhóm 5 👋</h1>
+          <p>Chào mừng bạn đến với hệ thống Bãi đỗ xe thông minh (Ô tô & Xe tải) của Trường ĐH Bình Dương!</p>
+        </div>
+
+        <!-- Subtle Campus Illustration -->
+        <svg class="hero-campus-svg" viewBox="0 0 320 110">
+          <rect x="35" y="42" width="250" height="65" rx="6" fill="#cbd5e1" opacity="0.65"/>
+          <rect x="95" y="20" width="130" height="87" rx="6" fill="#94a3b8" opacity="0.55"/>
+          <rect x="120" y="34" width="80" height="14" rx="3" fill="#2563eb" opacity="0.75"/>
+          <text x="160" y="44" text-anchor="middle" font-size="7" font-weight="700" fill="#ffffff">BINH DUONG UNIVERSITY</text>
+          <rect x="52" y="56" width="14" height="14" rx="2" fill="#ffffff" opacity="0.7"/>
+          <rect x="72" y="56" width="14" height="14" rx="2" fill="#ffffff" opacity="0.7"/>
+          <rect x="234" y="56" width="14" height="14" rx="2" fill="#ffffff" opacity="0.7"/>
+          <rect x="254" y="56" width="14" height="14" rx="2" fill="#ffffff" opacity="0.7"/>
+          <circle cx="24" cy="90" r="16" fill="#4ade80" opacity="0.55"/>
+          <circle cx="296" cy="90" r="16" fill="#4ade80" opacity="0.55"/>
+        </svg>
       </header>
 
       <main class="content">
@@ -75,147 +97,143 @@
               <div class="kpi-icon green">🚙</div>
               <div>
                 <div class="kpi-label">Đang có xe</div>
-                <div class="kpi-value" id="kpiOccupied">0</div>
+                <div style="display:flex;align-items:baseline;gap:8px;">
+                  <div class="kpi-value" id="kpiOccupied">0</div>
+                  <span style="font-size:0.76rem;color:var(--green);font-weight:700;" id="kpiOccPct">0%</span>
+                </div>
+                <div class="mini-bar"><span id="barOcc" style="width:0%;background:var(--green);"></span></div>
               </div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-icon cyan">🅿️</div>
+              <div class="kpi-icon indigo">🅿️</div>
               <div>
                 <div class="kpi-label">Còn trống</div>
-                <div class="kpi-value" id="kpiEmpty">4</div>
+                <div style="display:flex;align-items:baseline;gap:8px;">
+                  <div class="kpi-value" id="kpiEmpty">4</div>
+                  <span style="font-size:0.76rem;color:var(--primary);font-weight:700;" id="kpiEmptyPct">100%</span>
+                </div>
+                <div class="mini-bar"><span id="barEmpty" style="width:100%;background:var(--primary);"></span></div>
               </div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-icon indigo">💰</div>
+              <div class="kpi-icon gold">🪙</div>
               <div>
                 <div class="kpi-label">Doanh thu hôm nay</div>
                 <div class="kpi-value" id="kpiRevenue">0đ</div>
+                <div style="font-size:0.75rem;color:var(--green);font-weight:700;">↑ +12%</div>
               </div>
             </div>
           </div>
 
-          <!-- Middle Row: Sơ đồ bãi xe + Thông tin lượt xe -->
+          <!-- Middle Row -->
           <div class="mid-grid">
             <div class="card">
               <div class="card-header">
-                <span class="card-title">Sơ đồ bãi xe trực quan (Click vào ô để mô phỏng)</span>
+                <span class="card-title">🚙 Sơ đồ bãi xe</span>
                 <div style="display:flex;gap:8px;align-items:center;">
-                  <button id="simToggleBtn" class="primary" style="padding:5px 10px;font-size:0.78rem;" onclick="toggleAutoSim()">▶ Mô phỏng tự động</button>
-                  <span class="pill" id="lightPill">Đèn PWM: 0%</span>
+                  <button id="simToggleBtn" class="primary" style="padding:5px 10px;font-size:0.76rem;" onclick="toggleAutoSim()">▶ Mô phỏng</button>
+                  <span class="pill" id="updateTimePill">● Cập nhật: --:--</span>
                 </div>
               </div>
               <div class="parking-map">
                 <div class="map-body">
                   <div id="baysRow" class="bays-row">
-                    <div class="bay empty"><div class="bay-led"></div><div class="bay-num">01</div><div class="bay-dist">-- cm</div></div>
-                    <div class="bay empty"><div class="bay-led"></div><div class="bay-num">02</div><div class="bay-dist">-- cm</div></div>
-                    <div class="bay empty"><div class="bay-led"></div><div class="bay-num">03</div><div class="bay-dist">-- cm</div></div>
-                    <div class="bay empty"><div class="bay-led"></div><div class="bay-num">04</div><div class="bay-dist">-- cm</div></div>
+                    <div class="bay empty"><div class="bay-led"></div><div class="bay-num">01</div><div class="bay-empty-mark">P<span>TRỐNG</span></div><div class="bay-dist">-- cm</div></div>
+                    <div class="bay empty"><div class="bay-led"></div><div class="bay-num">02</div><div class="bay-empty-mark">P<span>TRỐNG</span></div><div class="bay-dist">-- cm</div></div>
+                    <div class="bay empty"><div class="bay-led"></div><div class="bay-num">03</div><div class="bay-empty-mark">P<span>TRỐNG</span></div><div class="bay-dist">-- cm</div></div>
+                    <div class="bay empty"><div class="bay-led"></div><div class="bay-num">04</div><div class="bay-empty-mark">P<span>TRỐNG</span></div><div class="bay-dist">-- cm</div></div>
                   </div>
                   <div class="gates-lane">
                     <div class="gate-pill">Lối ra ↑</div>
                     <div id="barOut" class="barrier-bar"></div>
-                    <div style="font-size:0.72rem; color:#cbd5e1; font-weight:600;">Barie Tự Động</div>
+                    <div style="font-size:0.7rem; color:#e2e8f0;">Barie</div>
                     <div id="barIn" class="barrier-bar"></div>
                     <div class="gate-pill">Lối vào ↑</div>
                   </div>
                 </div>
               </div>
               <div class="map-legend">
-                <span><span class="dot green"></span>Trống</span>
-                <span><span class="dot red"></span>Có xe</span>
-                <span><span class="dot amber"></span>Đỗ lệch / Chờ thu tiền</span>
-                <span><span class="dot gray"></span>Lỗi cảm biến</span>
+                <span><span class="dot green"></span>Còn trống</span>
+                <span><span class="dot red"></span>Đã có xe</span>
+                <span><span class="dot amber"></span>Bảo trì / Đỗ lệch</span>
               </div>
             </div>
 
+            <!-- Card phải: Thông tin thẻ thành viên / Lượt xe (KHÔNG CÓ QR) -->
             <div class="card">
               <div class="card-header">
-                <span class="card-title">Thông tin lượt xe gần nhất</span>
-                <button class="primary" style="padding:5px 10px;" onclick="switchSection('secVehicles', document.querySelectorAll('.nav-item')[1])">Điều khiển cổng →</button>
+                <span class="card-title">🪪 Thông tin thẻ thành viên</span>
+                <a href="javascript:void(0)" onclick="switchSection('secMembers', document.querySelectorAll('.nav-item')[2])" style="font-size:0.8rem;font-weight:600;">Xem chi tiết →</a>
               </div>
-              <img id="latestImg" class="gate-preview" alt="Ảnh nhận diện cổng" style="display:none;" />
-              <div class="info-rows">
-                <div class="info-row"><span>Biển số xe:</span><strong id="latestPlate">--</strong></div>
-                <div class="info-row"><span>Loại phương tiện:</span><strong id="latestVtype">--</strong></div>
-                <div class="info-row"><span>Loại khách:</span><strong id="latestCardType">--</strong></div>
-                <div class="info-row"><span>Thời gian vào:</span><strong id="latestTimeIn">--</strong></div>
-                <div class="info-row" style="border:none;">
-                  <span>Trạng thái:</span>
-                  <span id="latestStatusBadge" class="badge ok">Sẵn sàng</span>
+              <div class="member-spotlight">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span class="vip-badge">👑 Thành viên</span>
+                  <span id="latestStatusBadge" class="badge ok">Đang hoạt động</span>
+                </div>
+
+                <div style="display:flex;align-items:center;gap:12px;justify-content:space-between;">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <div class="avatar-circle" id="spotAvatar">HH</div>
+                    <div>
+                      <div style="font-weight:700;color:var(--navy);font-size:0.98rem;" id="spotName">Danh Thị Hồng Hạnh</div>
+                      <div style="font-size:0.78rem;color:var(--muted);" id="spotMssv">MSSV: 24050127</div>
+                      <div style="font-size:0.78rem;color:var(--muted);" id="spotRole">Loại thẻ: Sinh viên</div>
+                    </div>
+                  </div>
+                  <div style="text-align:right;background:#ffffff;padding:7px 10px;border-radius:10px;border:1px solid #c7d2fe;">
+                    <div style="font-size:0.68rem;color:var(--muted);">Mã thẻ RFID</div>
+                    <strong style="font-size:0.78rem;color:var(--primary);" id="spotRfid">MEM-62B9-002</strong>
+                    <div style="font-size:0.74rem;font-weight:700;color:var(--navy);" id="spotPlate">62B9-99296</div>
+                  </div>
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid #c7d2fe;">
+                  <div>
+                    <div style="font-size:0.74rem;color:var(--muted);">💳 Số dư ví</div>
+                    <div style="font-size:1.3rem;font-weight:800;color:var(--navy);" id="spotBalance">200.000đ</div>
+                  </div>
+                  <a href="/member" target="_blank" class="pill" style="background:#1e293b;color:#ffffff;border:none;padding:8px 14px;">Nạp tiền +</a>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Bottom Row: Lượt xe, Doanh thu, Cảnh báo -->
+          <!-- Bottom Row -->
           <div class="bot-grid">
             <div class="card">
               <div class="card-header">
-                <span class="card-title">📈 Thống kê lượt xe</span>
-                <span class="pill">7 ngày ▾</span>
+                <span class="card-title">📊 Thống kê tuần</span>
+                <span class="pill" style="background:var(--primary);color:#ffffff;border:none;">Tuần</span>
               </div>
-              <div class="chart-wrap">
-                <svg viewBox="0 0 320 120" style="width:100%;height:100%;">
-                  <defs>
-                    <linearGradient id="areaBlue" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.28"/>
-                      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.0"/>
-                    </linearGradient>
-                  </defs>
-                  <line x1="28" y1="20" x2="310" y2="20" stroke="#e2e8f0" stroke-dasharray="3"/>
-                  <line x1="28" y1="50" x2="310" y2="50" stroke="#e2e8f0" stroke-dasharray="3"/>
-                  <line x1="28" y1="80" x2="310" y2="80" stroke="#e2e8f0" stroke-dasharray="3"/>
-                  <text x="4" y="24" font-size="9" fill="#64748b">150</text>
-                  <text x="4" y="54" font-size="9" fill="#64748b">100</text>
-                  <text x="10" y="84" font-size="9" fill="#64748b">50</text>
-                  <polygon points="40,72 84,60 128,55 172,42 216,30 260,44 302,58 302,95 40,95" fill="url(#areaBlue)"/>
-                  <polyline points="40,72 84,60 128,55 172,42 216,30 260,44 302,58" fill="none" stroke="#1d63dc" stroke-width="2.5"/>
-                  <circle cx="40" cy="72" r="3.5" fill="#1d63dc"/>
-                  <circle cx="84" cy="60" r="3.5" fill="#1d63dc"/>
-                  <circle cx="128" cy="55" r="3.5" fill="#1d63dc"/>
-                  <circle cx="172" cy="42" r="3.5" fill="#1d63dc"/>
-                  <circle cx="216" cy="30" r="4.5" fill="#1d63dc" stroke="#ffffff" stroke-width="1.5"/>
-                  <circle cx="260" cy="44" r="3.5" fill="#1d63dc"/>
-                  <circle cx="302" cy="58" r="3.5" fill="#1d63dc"/>
-                  <rect x="190" y="6" width="52" height="17" rx="5" fill="#1d63dc"/>
-                  <text x="216" y="18" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff" id="completedCountSvg">120 lượt</text>
-                  <text x="40" y="112" text-anchor="middle" font-size="9" fill="#64748b">T2</text>
-                  <text x="84" y="112" text-anchor="middle" font-size="9" fill="#64748b">T3</text>
-                  <text x="128" y="112" text-anchor="middle" font-size="9" fill="#64748b">T4</text>
-                  <text x="172" y="112" text-anchor="middle" font-size="9" fill="#64748b">T5</text>
-                  <text x="216" y="112" text-anchor="middle" font-size="9" fill="#64748b">T6</text>
-                  <text x="260" y="112" text-anchor="middle" font-size="9" fill="#64748b">T7</text>
-                  <text x="302" y="112" text-anchor="middle" font-size="9" fill="#64748b">CN</text>
-                </svg>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <span class="card-title">💰 Doanh thu</span>
-                <span class="pill">7 ngày ▾</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:10px;">
-                <div class="kpi-value" id="revTotalCard">0đ</div>
-                <span class="trend-up">↑ 12%</span>
-              </div>
-              <div class="bar-chart" style="height:86px;margin-top:6px;">
-                <div class="bar-col"><div class="bar-fill" style="height:45%"></div><span class="bar-lbl">T2</span></div>
-                <div class="bar-col"><div class="bar-fill" style="height:58%"></div><span class="bar-lbl">T3</span></div>
-                <div class="bar-col"><div class="bar-fill" style="height:52%"></div><span class="bar-lbl">T4</span></div>
+              <div class="bar-chart">
+                <div class="bar-col"><div class="bar-fill" style="height:50%"></div><span class="bar-lbl">T2</span></div>
+                <div class="bar-col"><div class="bar-fill" style="height:64%"></div><span class="bar-lbl">T3</span></div>
+                <div class="bar-col"><div class="bar-fill" style="height:56%"></div><span class="bar-lbl">T4</span></div>
                 <div class="bar-col"><div class="bar-fill" style="height:78%"></div><span class="bar-lbl">T5</span></div>
-                <div class="bar-col"><div class="bar-fill" style="height:92%"></div><span class="bar-lbl">T6</span></div>
-                <div class="bar-col"><div class="bar-fill" style="height:74%"></div><span class="bar-lbl">T7</span></div>
-                <div class="bar-col"><div class="bar-fill" style="height:64%"></div><span class="bar-lbl">CN</span></div>
+                <div class="bar-col highlight"><span class="bar-tip" id="completedCountSvg">2 xe</span><div class="bar-fill" style="height:92%"></div><span class="bar-lbl">T6</span></div>
+                <div class="bar-col"><div class="bar-fill" style="height:66%"></div><span class="bar-lbl">T7</span></div>
+                <div class="bar-col"><div class="bar-fill" style="height:54%"></div><span class="bar-lbl">CN</span></div>
               </div>
             </div>
 
             <div class="card">
               <div class="card-header">
-                <span class="card-title">Cảnh báo & Nhật ký hệ thống</span>
+                <span class="card-title">🔔 Cảnh báo & Thông báo</span>
+                <a href="javascript:void(0)" onclick="switchSection('secRevenue', document.querySelectorAll('.nav-item')[3])" style="font-size:0.78rem;font-weight:600;">Xem tất cả →</a>
               </div>
               <div id="logList" class="log-list"></div>
+            </div>
+
+            <div class="weather-card">
+              <div style="font-size:2.2rem;">🌤️</div>
+              <div>
+                <div style="font-size:1.45rem;font-weight:800;color:var(--navy);">28°C</div>
+                <div style="font-size:0.82rem;color:#334155;font-weight:600;" id="lightPill">Đèn PWM: 0%</div>
+              </div>
+              <div style="font-size:0.74rem;color:var(--muted);border-top:1px solid #bfdbfe;padding-top:8px;">
+                Thời gian<br />
+                <strong id="clockNow" style="color:var(--navy);">--:-- · --/--/----</strong>
+              </div>
             </div>
           </div>
         </section>
@@ -281,7 +299,7 @@
           </div>
         </section>
 
-        <!-- SECTION 3: THẺ & TRA CỨU MẤT THẺ -->
+        <!-- SECTION 3: THÀNH VIÊN & MẤT THẺ -->
         <section id="secMembers" class="page-section">
           <div class="card">
             <div class="card-header"><span class="card-title">Tra cứu ảnh & biển số khi mất thẻ (Hướng cải tiến 2)</span></div>
@@ -320,9 +338,6 @@
         <section id="secDevices" class="page-section">
           <div class="card">
             <div class="card-header"><span class="card-title">Giả lập Cảm biến & Chiếu sáng PWM (Hướng cải tiến 1)</span></div>
-            <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
-              Dùng các nút dưới đây để kiểm thử trạng thái 4 cảm biến siêu âm HC-SR04 và Dimming PWM đèn bãi xe khi chưa kết nối sa bàn ESP32-S3:
-            </p>
             <div class="row-actions">
               <button class="primary" onclick="simulateSlotsRandom()">Giả lập 4 cảm biến ô đỗ</button>
               <button onclick="simulateLighting(12, 30)">Đêm khuya vắng xe (Dimming 30%)</button>
