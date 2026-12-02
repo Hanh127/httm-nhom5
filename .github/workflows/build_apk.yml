@@ -27,20 +27,17 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Capacitor dependencies & sync
         working-directory: app_sinh_vien_android
         run: |
           npm ci || npm install
           npx cap sync android
 
-      - name: Make gradlew executable & build Debug APK
+      - name: Build Debug APK
         working-directory: app_sinh_vien_android/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
