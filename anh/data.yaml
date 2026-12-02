@@ -1,0 +1,7 @@
+path: E:/bãi xe ngoài trời/anh
+train: .
+val: .
+names:
+  0: xe_hoi
+  1: xe_tai
+  2: bien_so
