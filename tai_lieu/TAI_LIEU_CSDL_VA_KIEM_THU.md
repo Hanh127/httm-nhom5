@@ -62,7 +62,17 @@ erDiagram
     }
 ```
 
-## 2. Bộ Test Case Kiểm thử Hệ thống
+## 2. Bộ 5 Ca Kiểm Thử Chuẩn Đề Thi INF1203 (`T01–T05`)
+
+| Mã | Kịch bản | Mong đợi | Thực tế / Minh chứng | Đạt? |
+| :--- | :--- | :--- | :--- | :--- |
+| **T01** | Luồng dữ liệu cảm biến / AI | Cảm biến `E18-D80NK` báo có xe -> Camera chụp -> AI phân loại đúng `oto`/`xe_tai` & đọc đúng biển số; `HC-SR04` cập nhật `occupied`/`empty` | *(Điền kết quả đo Precision/Recall/F1, độ trễ ms & ảnh chụp)* | |
+| **T02** | Điều khiển tự động và phản hồi | Quẹt thẻ `RFID` hợp lệ & khớp biển số -> Servo mở barie `90°`, xe qua hết `E18-D80NK` -> đóng `0°`; trời tối tự bật/dimming đèn PWM `30%`/`100%` | *(Điền kết quả thực tế & ảnh/video sa bàn)* | |
+| **T03** | HMI và chế độ vận hành | `LCD 1` (cổng vào) hiện `Con trong: X/4`, `LCD 2` (cổng ra) hiện phí; nút bấm khẩn cấp / nút Web mở barie thủ công hoạt động tức thì | *(Điền ảnh LCD & thao tác Auto/Manual)* | |
+| **T04** | Web / Mobile đồng bộ | Dữ liệu từ ESP32-S3 & AI lưu vào MySQL `smart_parking`; Web Dashboard cập nhật real-time qua WebSocket; App Android (`.apk`) xem chỗ trống, nạp tiền, khóa thẻ đồng bộ | *(Điền ảnh chụp Web Dashboard & App APK)* | |
+| **T05** | Mất kết nối hoặc dữ liệu bất thường | Rớt Wi-Fi -> chuyển sang cầu nối USB-UART (`cau_noi_uart.py`); sai biển số lúc ra -> chặn mở cổng (`403` + `alert_mismatch`); quẹt thẻ bị khóa -> từ chối | *(Điền log lỗi & ảnh cảnh báo đỏ)* | |
+
+## 3. Bộ Test Case Chi Tiết Mở Rộng (`TC01–TC08`)
 
 | Mã TC | Chức năng | Điều kiện đầu vào | Kết quả mong đợi | Trạng thái |
 | :--- | :--- | :--- | :--- | :--- |
