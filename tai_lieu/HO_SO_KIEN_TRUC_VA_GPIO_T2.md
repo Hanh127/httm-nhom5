@@ -6,39 +6,13 @@
 
 ## 1. Sơ đồ khối Kiến trúc 4 Lớp
 
-```mermaid
-flowchart LR
-    L1["<b>Lớp 1: Thiết bị & Cảm biến (IoT)</b><br/>ESP32-S3, 4x HC-SR04, 4x WS2812B,<br/>2x RFID RC522, 2x E18-D80NK,<br/>2x Servo SG90, BH1750, Đèn PWM, 2x LCD"]
-    L2["<b>Lớp 2: Truyền thông</b><br/>Wi-Fi MQTT Broker<br/>(Dự phòng: USB-UART 115200)"]
-    L3["<b>Lớp 3: Bộ não AI & Xử lý</b><br/>Python YOLOv8 + EasyOCR<br/>Backend FastAPI + MySQL 8.0"]
-    L4["<b>Lớp 4: Giao diện (HMI/Web/App)</b><br/>2x LCD 1602 tại trạm<br/>Web Dashboard Bảo vệ<br/>Mobile App Sinh viên (APK)"]
-
-    L1 <-->|"JSON (Trạng thái / Lệnh)"| L2
-    L2 <-->|"MQTT / HTTP"| L3
-    L3 <-->|"WebSocket / REST API"| L4
-```
+![Sơ đồ khối Kiến trúc 4 lớp](so_do_kien_truc_4_lop.png)
 
 ---
 
 ## 2. Luồng dữ liệu TH1, TH2 & Phát hiện vi phạm (`CK-C04`)
 
-```mermaid
-flowchart TD
-    A["Xe vào cổng (E18-D80NK)"] --> B["Camera + AI đọc Loại xe & Biển số"]
-    B --> C["Quẹt thẻ RFID cổng vào"]
-    C --> D{"Loại thẻ?"}
-    D -->|"TH1: Thành viên"| E["Kiểm tra khóa thẻ & số dư >= 10k"]
-    D -->|"TH2: Vãng lai"| F["Lưu phiên đỗ (guest)"]
-    E --> G["Lưu (UID + Biển số + Giờ vào) -> Mở barie vào"]
-    F --> G
-    G --> H["Trong bãi: HC-SR04 giám sát 4 ô & Phát hiện đỗ lệch"]
-    H --> I["Xe ra cổng: AI đọc Biển số ra + Quẹt thẻ RFID"]
-    I --> J{"Khớp Biển số vào == ra?"}
-    J -->|"KHÔNG KHỚP (Vi phạm)"| K["Chặn barie + Cảnh báo đỏ Web + Log"]
-    J -->|"KHỚP"| L{"TH1 hay TH2?"}
-    L -->|"TH1: Thành viên"| M["Tự trừ ví trên App -> Mở barie ra"]
-    L -->|"TH2: Vãng lai"| N["Hiện phí LCD 2 -> Bảo vệ bấm thu tiền -> Mở barie ra"]
-```
+![Sơ đồ luồng dữ liệu TH1, TH2 và Phát hiện vi phạm](so_do_luong_du_lieu.png)
 
 ---
 
