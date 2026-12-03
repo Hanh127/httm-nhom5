@@ -48,7 +48,7 @@ Mỗi Issue trên Jira **bắt buộc** có đủ 7 thông tin:
 | Key | Epic | Task / Story | Assignee | Hạn chót | Tiêu chí chấp nhận (AC) | Trạng thái | Commit / Minh chứng |
 | :--- | :--- | :--- | :--- | :---: | :--- | :---: | :--- |
 | **S1-01** | EPIC-01 | Tuần 1: Khảo sát quy trình bãi xe ĐH Bình Dương & so sánh tối thiểu 2 giải pháp theo 4 tiêu chí | Cả nhóm | Cuối T1 | Bảng so sánh 2 phương án AI/IoT (độ chính xác, chi phí, độ trễ, khả năng mở rộng) | `Done` | `HO_SO_KHAO_SAT_VA_THIET_KE_T1.md` |
-| **S1-02** | EPIC-01 | Tuần 2: Thiết kế kiến trúc tổng thể, luồng dữ liệu TH1/TH2 & **Phát hiện vi phạm** | Cả nhóm | Giữa T2 | Chốt sơ đồ khối 4 lớp + quy hoạch bảng chân GPIO ESP32-S3 | `Done` | Commit `1b58784` |
+| **S1-02** | EPIC-01 | Tuần 2: Thiết kế kiến trúc tổng thể, luồng dữ liệu TH1/TH2 & **Phát hiện vi phạm** | Cả nhóm | Giữa T2 | Chốt sơ đồ khối 4 lớp + quy hoạch bảng chân GPIO ESP32-S3 | `Done` | `HO_SO_KIEN_TRUC_VA_GPIO_T2.md` |
 | **S1-03** | EPIC-02 | Thu thập & dán nhãn 113 ảnh `xe_hoi`, `xe_tai`, `bien_so` (`anh/`) | Hạnh | Giữa T2 | Đạt >= 100 ảnh có nhãn `.txt` chuẩn YOLO + `data.yaml` | `Done` | Commit `ab4146c` |
 | **S1-04** | EPIC-02 | Thử nghiệm nguyên mẫu AI (YOLOv8 + EasyOCR) đọc biển số VN | Hạnh | Cuối T2 | Chạy thử `chay_thu_ai.py` nhận diện được ô tô, xe tải & đọc biển số | `Done` | Commit `ab4146c` |
 | **S1-05** | EPIC-03 | Đấu nối & test rời linh kiện cơ bản (4 HC-SR04 + chia áp, 4 WS2812B, 2 Servo, 2 E18-D80NK, LCD 1) | Thắng | Cuối T2 | Đọc được khoảng cách cm, LED đổi màu, Servo quay 0–90° | `In Progress` | Ảnh mạch test rời |
