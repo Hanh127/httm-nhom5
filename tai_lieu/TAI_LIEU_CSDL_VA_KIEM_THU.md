@@ -1,66 +1,19 @@
 # Tài liệu Thiết kế Cơ sở dữ liệu & Kịch bản Kiểm thử (Phần của Nguyễn Thị Yến Thơ)
 
-## 1. Sơ đồ ERD Cơ sở dữ liệu
+## 1. Sơ đồ ERD Cơ sở dữ liệu (MySQL 8.0 - `smart_parking`)
 
-```mermaid
-erDiagram
-    MEMBERS ||--|| CARDS : "so_huu"
-    CARDS ||--o{ PARKING_SESSIONS : "quet_the"
-    MEMBERS ||--o{ TRANSACTIONS : "giao_dich"
+![Sơ đồ ERD MySQL smart_parking](so_do_erd_smart_parking.png)
 
-    MEMBERS {
-        int id PK
-        string student_id UK
-        string full_name
-        string role
-        string rfid_uid UK
-        string registered_plate
-        string vehicle_type
-        int balance
-        int is_locked
-    }
+## 1.1. Phân tích các đối tượng dữ liệu trong hệ thống
 
-    CARDS {
-        string rfid_uid PK
-        string card_type
-        string label
-        int is_locked
-        int in_use
-    }
-
-    PARKING_SLOTS {
-        int slot_id PK
-        string status
-        float distance_cm
-        string updated_at
-    }
-
-    PARKING_SESSIONS {
-        int id PK
-        string rfid_uid FK
-        string card_type
-        string vehicle_type
-        string plate_in
-        string plate_out
-        string image_in
-        string image_out
-        string time_in
-        string time_out
-        int fee
-        string payment_method
-        string status
-    }
-
-    TRANSACTIONS {
-        int id PK
-        string student_id FK
-        string rfid_uid
-        string tx_type
-        int amount
-        string description
-        string created_at
-    }
-```
+| STT | Đối tượng (Bảng) | Mô tả & Vai trò | Thuộc tính chính | Khóa & Quan hệ |
+| :---: | :--- | :--- | :--- | :--- |
+| **1** | **`cards`** *(Thẻ RFID)* | Quản lý toàn bộ thẻ thành viên (`member`) và thẻ vãng lai (`guest`), trạng thái khóa/đang sử dụng | `rfid_uid`, `card_type`, `label`, `is_locked`, `in_use` | **PK:** `rfid_uid` |
+| **2** | **`members`** *(Thành viên)* | Lưu thông tin SV/GV/CB, biển số đăng ký, loại xe mặc định và số dư ví điện tử | `id`, `student_id`, `full_name`, `role`, `rfid_uid`, `registered_plate`, `vehicle_type`, `balance`, `is_locked` | **PK:** `id`, **UK:** `student_id`, **FK:** `rfid_uid → cards` (`1:1`) |
+| **3** | **`parking_slots`** *(Ô đỗ xe)* | Lưu trạng thái thời gian thực của 4 ô đỗ (`empty`, `occupied`, `misaligned`, `error`) và khoảng cách đo được | `slot_id` (`1..4`), `status`, `distance_cm`, `updated_at` | **PK:** `slot_id` |
+| **4** | **`parking_sessions`** *(Lượt gửi xe)* | Ghi nhận từng lượt xe vào/ra: loại xe (`oto`/`xe_tai`), biển số vào/ra, ảnh chụp, thời gian, phí & trạng thái | `id`, `rfid_uid`, `slot_id`, `card_type`, `vehicle_type`, `plate_in`, `plate_out`, `image_in`, `image_out`, `time_in`, `time_out`, `fee`, `payment_method`, `status` | **PK:** `id`, **FK:** `rfid_uid → cards` (`1:N`), **FK:** `slot_id → parking_slots` (`1:N`) |
+| **5** | **`transactions`** *(Giao dịch ví/tiền)* | Lưu lịch sử nạp tiền ví (`topup`), trừ tiền ví (`parking_fee_wallet`) và thu tiền mặt (`parking_fee_cash`) | `id`, `student_id`, `rfid_uid`, `tx_type`, `amount`, `description`, `created_at` | **PK:** `id`, **FK:** `student_id → members` (`1:N`), **FK:** `rfid_uid → cards` (`1:N`) |
+| **6** | **`system_logs`** *(Nhật ký hệ thống)* | Lưu lịch sử hoạt động, cảnh báo tráo xe (Anti-Theft), khóa thẻ và mở barie khẩn cấp | `id`, `session_id`, `level`, `source`, `message`, `created_at` | **PK:** `id`, **FK:** `session_id → parking_sessions` (`1:N`) |
 
 ## 2. Bộ 5 Ca Kiểm Thử Chuẩn Đề Thi INF1203 (`T01–T05`)
 
