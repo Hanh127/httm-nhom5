@@ -568,3 +568,9 @@ async def topup_member_wallet(body: TopupIn) -> dict[str, Any]:
     add_log("WALLET", f"Thành viên {body.student_id} nạp +{body.amount:,}đ")
     await push_dashboard_update()
     return {"ok": True, "new_balance": updated["balance"]}
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("ung_dung_chinh:app", host="0.0.0.0", port=8000, reload=True)
