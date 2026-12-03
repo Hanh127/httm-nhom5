@@ -312,22 +312,33 @@ a { color: var(--primary); text-decoration: none; }
 
 /* Parking Map */
 .parking-map {
-  background: url('/static/nen_bai_xe.png') center/cover no-repeat, #0f2924;
+  background: url('/static/nen_bai_xe.png') center/100% 100% no-repeat, #0f2924;
   border-radius: 16px;
-  padding: 26px 14px 14px;
   color: #ffffff;
   position: relative;
   overflow: hidden;
   border: 1px solid var(--border);
-  min-height: 215px;
+  aspect-ratio: 960 / 420;
+  width: 100%;
 }
 
-.map-body { display: grid; grid-template-columns: 1fr 118px; gap: 12px; align-items: stretch; }
-.bays-row { display: grid; grid-template-columns: repeat(4, 1fr); }
+.map-body {
+  position: absolute;
+  inset: 0;
+}
+
+.bays-row {
+  position: absolute;
+  left: 4.2%;
+  width: 64.5%;
+  top: 18%;
+  bottom: 11%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
 
 .bay {
-  min-height: 170px;
-  padding: 8px 6px;
+  padding: 6px 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -349,12 +360,17 @@ a { color: var(--primary); text-decoration: none; }
 .bay.misaligned .bay-led { background: #f59e0b; box-shadow: 0 0 10px #f59e0b; }
 
 .bay-num { font-size: 0.8rem; font-weight: 700; color: #f8fafc; }
-.bay-car-svg { width: 46px; height: 86px; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.45)); }
-.bay-dist { font-size: 0.67rem; color: #ecfdf5; background: rgba(4, 47, 46, 0.72); padding: 2px 7px; border-radius: 999px; }
-.bay-empty-mark { display: flex; flex-direction: column; align-items: center; color: rgba(236, 253, 245, 0.6); font-weight: 800; font-size: 1.4rem; }
-.bay-empty-mark span { font-size: 0.62rem; font-weight: 600; }
+.bay-car-svg { width: 42px; height: 78px; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.45)); }
+.bay-dist { font-size: 0.65rem; color: #ecfdf5; background: rgba(4, 47, 46, 0.72); padding: 2px 7px; border-radius: 999px; }
+.bay-empty-mark { display: flex; flex-direction: column; align-items: center; color: rgba(236, 253, 245, 0.65); font-weight: 800; font-size: 1.35rem; }
+.bay-empty-mark span { font-size: 0.6rem; font-weight: 600; }
 
 .gates-lane {
+  position: absolute;
+  left: 74%;
+  right: 2.5%;
+  top: 15%;
+  bottom: 10%;
   background: rgba(4, 47, 46, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 12px;
@@ -562,6 +578,7 @@ th { color: var(--muted); font-weight: 600; background: var(--surface-soft); }
   transform: translateX(-50%);
   width: 100%;
   max-width: 440px;
+  z-index: 50;
   background: var(--surface);
   border-top: 1px solid var(--border);
   display: grid;

@@ -578,6 +578,7 @@ th { color: var(--muted); font-weight: 600; background: var(--surface-soft); }
   transform: translateX(-50%);
   width: 100%;
   max-width: 440px;
+  z-index: 50;
   background: var(--surface);
   border-top: 1px solid var(--border);
   display: grid;

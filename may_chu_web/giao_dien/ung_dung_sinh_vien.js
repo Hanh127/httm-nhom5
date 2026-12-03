@@ -26,7 +26,7 @@ function switchMobileTab(tabId, btn) {
   if (btn) btn.classList.add("active");
 }
 
-async function loadMember() {
+async function loadMember(silent = false) {
   const sid = document.getElementById("studentIdInput").value.trim();
   if (!sid) return;
   try {
@@ -36,7 +36,9 @@ async function loadMember() {
     currentMember = data.member;
     renderMember(data);
   } catch (e) {
-    alert(e.message);
+    if (!silent) {
+      alert(`Không kết nối được máy chủ (${getApiBase() || location.origin}).\nVào tab Tài khoản để kiểm tra lại IP laptop!`);
+    }
   }
 }
 
@@ -106,30 +108,32 @@ function renderMember(data) {
 }
 
 async function topup(amount) {
-  if (!currentMember) return;
+  if (!currentMember) {
+    alert("Chưa kết nối được máy chủ. Vui lòng vào tab Tài khoản nhập IP laptop rồi bấm Lưu IP!");
+    return;
+  }
   const res = await fetch(`${getApiBase()}/api/member/topup`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ student_id: currentMember.student_id, amount }),
   });
   if (res.ok) {
-    await const serverInput = document.getElementById("serverUrlInput");
-if (serverInput) serverInput.value = localStorage.getItem("bdu_server_url") || "";
-loadMember();
+    await loadMember();
     switchMobileTab("mTabHome", document.querySelectorAll(".mobile-nav button")[0]);
   }
 }
 
 async function toggleMyCard() {
-  if (!currentMember) return;
+  if (!currentMember) {
+    alert("Chưa kết nối được máy chủ. Vui lòng vào tab Tài khoản nhập IP laptop rồi bấm Lưu IP!");
+    return;
+  }
   const res = await fetch(`${getApiBase()}/api/cards/${encodeURIComponent(currentMember.rfid_uid)}/toggle-lock`, {
     method: "POST",
   });
-  if (res.ok) await const serverInput = document.getElementById("serverUrlInput");
-if (serverInput) serverInput.value = localStorage.getItem("bdu_server_url") || "";
-loadMember();
+  if (res.ok) await loadMember();
 }
 
 const serverInput = document.getElementById("serverUrlInput");
 if (serverInput) serverInput.value = localStorage.getItem("bdu_server_url") || "";
-loadMember();
+loadMember(true);
