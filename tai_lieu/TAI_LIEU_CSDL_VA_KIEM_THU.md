@@ -4,16 +4,16 @@
 
 ![Sơ đồ ERD MySQL smart_parking](so_do_erd_smart_parking.png)
 
-## 1.1. Phân tích các đối tượng dữ liệu trong hệ thống
+## 1.1. Các đối tượng dữ liệu (6 bảng chính)
 
-| STT | Đối tượng (Bảng) | Mô tả & Vai trò | Thuộc tính chính | Khóa & Quan hệ |
-| :---: | :--- | :--- | :--- | :--- |
-| **1** | **`cards`** *(Thẻ RFID)* | Quản lý toàn bộ thẻ thành viên (`member`) và thẻ vãng lai (`guest`), trạng thái khóa/đang sử dụng | `rfid_uid`, `card_type`, `label`, `is_locked`, `in_use` | **PK:** `rfid_uid` |
-| **2** | **`members`** *(Thành viên)* | Lưu thông tin SV/GV/CB, biển số đăng ký, loại xe mặc định và số dư ví điện tử | `id`, `student_id`, `full_name`, `role`, `rfid_uid`, `registered_plate`, `vehicle_type`, `balance`, `is_locked` | **PK:** `id`, **UK:** `student_id`, **FK:** `rfid_uid → cards` (`1:1`) |
-| **3** | **`parking_slots`** *(Ô đỗ xe)* | Lưu trạng thái thời gian thực của 4 ô đỗ (`empty`, `occupied`, `misaligned`, `error`) và khoảng cách đo được | `slot_id` (`1..4`), `status`, `distance_cm`, `updated_at` | **PK:** `slot_id` |
-| **4** | **`parking_sessions`** *(Lượt gửi xe)* | Ghi nhận từng lượt xe vào/ra: loại xe (`oto`/`xe_tai`), biển số vào/ra, ảnh chụp, thời gian, phí & trạng thái | `id`, `rfid_uid`, `slot_id`, `card_type`, `vehicle_type`, `plate_in`, `plate_out`, `image_in`, `image_out`, `time_in`, `time_out`, `fee`, `payment_method`, `status` | **PK:** `id`, **FK:** `rfid_uid → cards` (`1:N`), **FK:** `slot_id → parking_slots` (`1:N`) |
-| **5** | **`transactions`** *(Giao dịch ví/tiền)* | Lưu lịch sử nạp tiền ví (`topup`), trừ tiền ví (`parking_fee_wallet`) và thu tiền mặt (`parking_fee_cash`) | `id`, `student_id`, `rfid_uid`, `tx_type`, `amount`, `description`, `created_at` | **PK:** `id`, **FK:** `student_id → members` (`1:N`), **FK:** `rfid_uid → cards` (`1:N`) |
-| **6** | **`system_logs`** *(Nhật ký hệ thống)* | Lưu lịch sử hoạt động, cảnh báo tráo xe (Anti-Theft), khóa thẻ và mở barie khẩn cấp | `id`, `session_id`, `level`, `source`, `message`, `created_at` | **PK:** `id`, **FK:** `session_id → parking_sessions` (`1:N`) |
+| Bảng | Vai trò chính | Liên kết (Khóa ngoại) |
+| :--- | :--- | :--- |
+| **`cards`** | Lưu danh sách thẻ RFID (Thành viên / Vãng lai) & trạng thái khóa | — |
+| **`members`** | Lưu thông tin SV/GV, biển số đăng ký và số dư ví | Gắn `rfid_uid` → `cards` (`1:1`) |
+| **`parking_slots`** | Lưu trạng thái 4 ô đỗ (`Trống / Có xe / Đỗ lệch / Lỗi`) | — |
+| **`parking_sessions`** | Lưu từng lượt xe vào/ra, ảnh chụp, giờ vào/ra, phí đỗ | Gắn `rfid_uid` → `cards`, `slot_id` → `parking_slots` |
+| **`transactions`** | Lưu lịch sử nạp tiền ví & thu tiền đỗ xe | Gắn `student_id` → `members`, `rfid_uid` → `cards` |
+| **`system_logs`** | Lưu nhật ký hoạt động & cảnh báo vi phạm (tráo xe, khóa thẻ) | Gắn `session_id` → `parking_sessions` |
 
 ## 2. Bộ 5 Ca Kiểm Thử Chuẩn Đề Thi INF1203 (`T01–T05`)
 
