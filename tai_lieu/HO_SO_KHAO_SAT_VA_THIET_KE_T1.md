@@ -1,53 +1,51 @@
-# Hồ sơ Khảo sát, Phân tích Yêu cầu & So sánh Giải pháp (Minh chứng S1-01 / Câu 1 & Câu 2a)
+# Hồ sơ Khảo sát & So sánh Giải pháp — Tuần 1 (Nhóm 5)
 
-**Đề tài:** `CK-C04` — Hệ thống quản lý bãi đỗ xe ngoài trời tại trường đại học thông minh  
-**Địa điểm khảo sát:** Bãi đỗ xe ngoài trời — Trường Đại học Bình Dương (Nhóm 5)
-
----
-
-## 1. Khảo sát hiện trạng & Quy trình bãi đỗ xe ĐH Bình Dương
-* **Hiện trạng:** Kiểm soát ra/vào chủ yếu bằng thẻ giấy hoặc quẹt thẻ từ rời rạc không đối chiếu biển số; bảo vệ phải quan sát thủ công chỗ trống, dễ xảy ra ùn tắc giờ cao điểm, rủi ro tráo xe/mất thẻ, và đèn chiếu sáng bật/tắt thủ công gây lãng phí điện ban đêm.
-* **Nhu cầu thực tế:**
-  1. **TH1 (Thành viên — SV/GV/CB):** Dùng thẻ từ gắn liền tài khoản/ví trên App, quẹt vào–ra tự động trừ tiền theo giờ.
-  2. **TH2 (Vãng lai):** Bảo vệ phát thẻ khi vào, thu tiền mặt dựa trên thời gian đỗ thực tế khi ra.
-  3. **Phát hiện vi phạm (`CK-C04`):** Tự động phát hiện xe đỗ lệch vạch, cảnh báo khi biển số ra không khớp thẻ vào (chống tráo xe/trộm thẻ) hoặc thẻ bị khóa.
+**Đề tài (`CK-C04`):** Hệ thống quản lý bãi đỗ xe ngoài trời tại Trường ĐH Bình Dương  
+**Trọng tâm thông minh:** Phát hiện vi phạm *(đỗ lệch ô, sai biển số/tráo xe, thẻ bị khóa)*
 
 ---
 
-## 2. Xác định đầu vào / đầu ra & Yêu cầu kỹ thuật, an toàn
-* **Đầu vào (Inputs):** Hình ảnh camera cổng vào/ra (Ô tô, Xe tải & Biển số), UID thẻ RFID RC522, khoảng cách 4 cảm biến siêu âm `HC-SR04`, cảm biến hồng ngoại `E18-D80NK`, cường độ sáng `BH1750` (Lux), nút bấm khẩn cấp/thu tiền.
-* **Đầu ra (Outputs):** Lệnh đóng/mở 2 Servo barie, màu 4 LED `WS2812B`, thông báo 2 màn hình `LCD 1602`, độ sáng PWM đèn bãi xe (`0% / 30% / 100%`), dữ liệu đồng bộ MySQL, Web Dashboard & App Android.
-* **Ràng buộc kỹ thuật & An toàn:**
-  * Hạ áp chân `ECHO` của `HC-SR04` (5V → 3.3V) bằng mạch chia áp `1kΩ / 2kΩ` bảo vệ ESP32-S3.
-  * **Chống kẹt barie:** Cảm biến hồng ngoại `E18-D80NK` giữ barie mở khi còn xe bên dưới, không đóng đè lên xe.
-  * **Dự phòng mất mạng:** Nếu rớt Wi-Fi/MQTT, ESP32-S3 tự chuyển qua cầu nối USB-UART `115200` (`cau_noi_uart.py`).
+## 1. Khảo sát & Bài toán cần giải quyết
+* **Vấn đề thực tế:** Bãi xe hiện kiểm soát thủ công bằng thẻ rời, không đối chiếu biển số → dễ nhầm lẫn/tráo xe, khó biết chỗ trống từ xa và đèn bãi xe bật/tắt thủ công gây tốn điện.
+* **Giải pháp của nhóm:**
+  * **Thành viên (TH1):** Quẹt thẻ từ → tự động trừ tiền ví trên App.
+  * **Vãng lai (TH2):** Bảo vệ phát thẻ lúc vào → thu tiền mặt theo giờ lúc ra.
+  * **An toàn & Thông minh:** Đối chiếu **Biển số + Mã thẻ** lúc ra; phát hiện đỗ lệch ô; đèn tự bật khi tối & giảm sáng còn **30%** khi đêm vắng xe.
 
 ---
 
-## 3. So sánh tối thiểu 2 giải pháp theo 4 tiêu chí (Câu 2a)
+## 2. Đầu vào / Đầu ra & Yêu cầu an toàn
+* **Đầu vào:** Ảnh camera (Ô tô, Xe tải, Biển số), mã thẻ RFID, khoảng cách 4 ô (`HC-SR04`), hồng ngoại cổng (`E18-D80NK`), độ sáng (`BH1750`), nút bấm khẩn cấp.
+* **Đầu ra:** Đóng/mở 2 Servo barie, màu 4 LED ô đỗ, 2 màn hình LCD, độ sáng đèn PWM, đồng bộ lên MySQL, Web & App Android.
+* **An toàn bắt buộc:**
+  * Hạ áp chân `ECHO` (5V → 3.3V) để không cháy ESP32-S3.
+  * Hồng ngoại `E18-D80NK` giữ barie mở khi còn xe bên dưới (chống kẹt).
+  * Mất Wi-Fi tự chuyển sang dây USB-UART `115200` để không gián đoạn.
 
-### 3.1. Khối Bộ não AI (Nhận diện phương tiện & Biển số / Phát hiện vi phạm)
-| Tiêu chí | Phương án A: YOLOv8 + EasyOCR (Chạy Local/ONNX) **[CHỌN]** | Phương án B: OpenCV truyền thống (Haar/Contour + Tesseract) |
+---
+
+## 3. So sánh 2 phương án theo 4 tiêu chí
+
+### A. Nhận diện xe & Biển số (AI)
+| Tiêu chí | PA1: YOLOv8 + EasyOCR *(Chọn)* | PA2: OpenCV truyền thống |
 | :--- | :--- | :--- |
-| **Độ chính xác** | **Cao (>90%)**, phân biệt tốt Ô tô/Xe tải & biển 1–2 dòng dù nghiêng/thiếu sáng | Trung bình (~60–70%), dễ nhầm nền gỗ, decal trên xe |
-| **Chi phí** | **0đ (Mã nguồn mở)**, tận dụng laptop sẵn có | 0đ (Mã nguồn mở) |
-| **Độ trễ** | **Nhanh (~80–180 ms/frame)** với YOLOv8n / ONNX | Nhanh (~50 ms) nhưng tốn thời gian xử lý lại khi đọc sai |
-| **Khả năng mở rộng** | **Rất tốt:** Dễ train thêm lớp vi phạm mới (đỗ lệch, nhiều xe) | Thấp: Phải viết tay lại luật lọc ảnh cho từng bối cảnh mới |
+| **Độ chính xác** | Cao (>90%), đọc tốt biển 1–2 dòng | Trung bình (~65%), dễ nhầm nền |
+| **Chi phí** | 0đ (chạy trên laptop sẵn có) | 0đ |
+| **Độ trễ** | Nhanh (~100 ms/ảnh) | Nhanh (~50 ms) nhưng hay đọc lại |
+| **Mở rộng** | Dễ train thêm xe & lỗi vi phạm mới | Khó, phải sửa code thủ công |
 
-**Giải trình lựa chọn:** Nhóm chọn **Phương án A (YOLOv8 + EasyOCR)** vì đáp ứng chính xác bài toán *Phát hiện vi phạm* của mã đề `CK-C04` trên mô hình sa bàn thực tế có nhiều chi tiết nền.
-
-### 3.2. Khối Truyền thông IoT & Cơ sở dữ liệu
-| Tiêu chí | Phương án A: ESP32-S3 (MQTT + UART dự phòng) + MySQL 8.0 **[CHỌN]** | Phương án B: Chỉ dùng UART nối thẳng + lưu file CSV/SQLite |
+### B. Kết nối IoT & Lưu trữ dữ liệu
+| Tiêu chí | PA1: ESP32-S3 (MQTT + UART) + MySQL *(Chọn)* | PA2: Chỉ dùng dây UART + File CSV |
 | :--- | :--- | :--- |
-| **Độ chính xác / Tin cậy** | **Cao:** Có khóa ngoại (`FOREIGN KEY`) đảm bảo toàn vẹn dữ liệu, có dự phòng UART | Trung bình: Dễ lỗi đồng bộ khi nhiều client (Web + App) truy cập cùng lúc |
-| **Chi phí** | **Thấp:** Dùng ESP32-S3 có sẵn Wi-Fi + MySQL Community miễn phí | Thấp |
-| **Độ trễ** | **Thấp (<100 ms)** qua MQTT & WebSocket real-time | Thấp nhưng không đẩy real-time ra App di động được |
-| **Khả năng mở rộng** | **Cao:** Mở rộng thêm nhiều cổng/ô đỗ và kết nối trực tiếp App Android APK | Hạn chế: Khó mở rộng nhiều thiết bị IoT độc lập |
+| **Độ chính xác** | Cao, có khóa ngoại chống sai dữ liệu | Dễ lỗi khi Web & App đọc cùng lúc |
+| **Chi phí** | Thấp (dùng sẵn ESP32-S3 & MySQL miễn phí) | Thấp |
+| **Độ trễ** | Rất nhanh (<100 ms), đồng bộ tức thì | Không đẩy lên App điện thoại được |
+| **Mở rộng** | Dễ gắn thêm cổng/ô & kết nối App APK | Khó mở rộng nhiều thiết bị |
 
-### 3.3. Chiếu sáng thông minh (Hướng cải tiến 1)
-| Tiêu chí | Phương án A: BH1750 + Dimming PWM (30%–100%) **[CHỌN]** | Phương án B: Quang trở LDR + Relay On/Off |
+### C. Chiếu sáng bãi xe (Cải tiến 1)
+| Tiêu chí | PA1: Cảm biến BH1750 + Dimming PWM *(Chọn)* | PA2: Quang trở LDR + Relay Bật/Tắt |
 | :--- | :--- | :--- |
-| **Độ chính xác** | Đo chính xác theo đơn vị **Lux**, không nhiễu | Phụ thuộc ngưỡng biến trở, dễ chập chờn lúc chạng vạng |
-| **Chi phí** | Chênh lệch rất thấp (~25.000đ cho BH1750 + MOSFET) | Thấp nhất |
-| **Độ trễ** | Phản hồi tức thì, chuyển độ sáng mượt không nhấp nháy | Đóng/ngắt cơ học kêu tách tách |
-| **Khả năng mở rộng** | Dễ điều chỉnh nhiều mức sáng tiết kiệm điện ban đêm | Chỉ có 2 trạng thái Bật/Tắt |
+| **Độ chính xác** | Đo chuẩn theo Lux, ổn định | Dễ chập chờn lúc chạng vạng |
+| **Chi phí** | Rẻ (~25.000đ) | Rẻ nhất |
+| **Độ trễ** | Chuyển sáng mượt, không kêu | Đóng ngắt cơ học kêu tách tách |
+| **Mở rộng** | Điều chỉnh được nhiều mức sáng (30%–100%) | Chỉ có 2 mức Bật hoặc Tắt |
