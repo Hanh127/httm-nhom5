@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmartPKC · Điều hành bãi xe</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script type="module" src="/assets/web.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="/assets/icon-192.png" alt="" width="38" height="38"><span>SmartPKC</span></div>
+    <nav aria-label="Các khu vực"><a href="#cong">Cổng xe</a><a href="#phien">Phiên gửi</a><a href="#dangky">Đăng ký</a><a href="/diagnostics">Chẩn đoán</a><a href="/labels">Rà nhãn ảnh</a></nav>
+    <a class="quiet-button" href="/app/">Ứng dụng</a>
+  </header>
+  <main class="dashboard">
+    <section class="intro">
+      <div>
+        <p class="subtle">Bãi xe ngoài trời · Khuôn viên trường</p>
+        <h1>Điều hành bãi xe</h1>
+      </div>
+      <p class="connection" id="connection" aria-live="polite">Đang kết nối…</p>
+    </section>
+    <section class="summary" aria-label="Trạng thái bãi xe">
+      <div class="capacity">
+        <h2>Chỗ còn trống</h2>
+        <p class="capacity-number"><strong id="free">—</strong><span> / 4</span></p>
+        <div class="meter" id="meter" aria-hidden="true"></div>
+        <p id="active" class="subtle">— phiên gửi đang mở</p>
+      </div>
+      <div class="floor">
+        <h2>Sơ đồ chỗ đỗ</h2>
+        <div id="slots" class="slots" aria-live="polite"></div>
+        <div class="driveway"><span>Cổng vào</span><span>Đường nội bộ</span><span>Cổng ra</span></div>
+      </div>
+    </section>
+    <section id="cong" class="section">
+      <h2>Điều khiển cổng</h2>
+      <div id="gates" class="gates"></div>
+    </section>
+    <div class="records">
+      <section id="phien" class="panel">
+        <h2>Phiên gửi xe</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">Biển số</th><th scope="col">Giờ vào</th><th scope="col">Giờ ra</th></tr></thead>
+            <tbody id="sessions"></tbody>
+          </table>
+        </div>
+      </section>
+      <section id="dangky" class="panel">
+        <h2>Đăng ký xe</h2>
+        <form id="register" class="stack">
+          <label>Biển số<input name="plate" placeholder="59-X3 123.45" required maxlength="20"></label>
+          <label>Tên người đăng ký<input name="owner" required maxlength="60"></label>
+          <button>Lưu đăng ký</button>
+          <p class="feedback" aria-live="polite"></p>
+        </form>
+        <details><summary id="registered">Xe đã đăng ký</summary><ul id="vehicles"></ul></details>
+      </section>
+    </div>
+    <section class="panel section">
+      <h2>Nhật ký tại cổng</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Thời điểm</th><th scope="col">Cổng</th><th scope="col">Biển số</th><th scope="col">Kết quả</th></tr></thead>
+          <tbody id="visits"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

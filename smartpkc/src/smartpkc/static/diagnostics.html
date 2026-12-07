@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmartPKC · Chẩn đoán phần cứng</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/diagnostics.css">
+  <script type="module" src="/assets/diagnostics.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="/assets/icon-192.png" width="38" height="38" alt="">SmartPKC</div>
+    <nav aria-label="Quản trị"><a href="/web">Cổng xe</a><a href="/labels">Rà nhãn ảnh</a></nav>
+    <p class="connection" id="service" aria-live="polite">Đang kết nối…</p>
+  </header>
+  <main class="dashboard">
+    <section class="intro">
+      <div><h1>Chẩn đoán phần cứng</h1></div>
+      <p class="connection" id="serial" aria-live="polite">Đang chờ ESP32…</p>
+    </section>
+    <section aria-labelledby="camera-heading">
+      <h2 id="camera-heading">Camera và nhận diện biển số</h2>
+      <div class="gates diagnostics-cameras">
+        <article class="panel camera-card" data-lane="0">
+          <h3>Camera cổng vào</h3>
+          <figure>
+            <img alt="Khung hình cổng vào" hidden>
+            <figcaption>Chưa nhận khung hình</figcaption>
+          </figure>
+          <p class="metrics">—</p>
+          <div class="ocr">
+            <button type="button" disabled>Thử đọc biển</button>
+            <output aria-live="polite">Chưa thử OCR</output>
+          </div>
+        </article>
+        <article class="panel camera-card" data-lane="1">
+          <h3>Camera toàn cảnh</h3>
+          <figure>
+            <img alt="Khung hình toàn cảnh" hidden>
+            <figcaption>Chưa nhận khung hình</figcaption>
+          </figure>
+          <p class="metrics">—</p>
+          <div class="ocr">
+            <button type="button" disabled>Thử đọc biển</button>
+            <output aria-live="polite">Chưa thử OCR</output>
+          </div>
+        </article>
+      </div>
+    </section>
+    <div class="records">
+      <section class="panel">
+        <h2>Cảm biến chỗ đỗ</h2>
+        <p id="slot-summary" class="subtle">—</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">Ô</th><th scope="col">Khoảng cách</th><th scope="col">Trạng thái</th><th scope="col">Mã lỗi</th></tr></thead>
+            <tbody id="slot-readings"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Cảm biến và thanh chắn tại cổng</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">Cổng</th><th scope="col">E18</th><th scope="col">Servo</th><th scope="col">Xác thực lượt</th></tr></thead>
+            <tbody id="gate-readings"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

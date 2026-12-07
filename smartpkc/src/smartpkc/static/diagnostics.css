@@ -1,0 +1,19 @@
+.diagnostics-cameras { margin-top: .7rem; }
+.camera-card h3 { margin-bottom: .65rem; }
+.camera-card figure {
+  position: relative;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  background: var(--background);
+  border-radius: .45rem;
+  overflow: hidden;
+}
+.camera-card img { width: 100%; height: 100%; position: absolute; object-fit: contain; }
+.camera-card figcaption { color: var(--muted); }
+.camera-card .metrics { margin: .65rem 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ocr { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .8rem; }
+.ocr output { font-variant-numeric: tabular-nums; }
+.ocr output[data-found="true"] { color: var(--accent); font-weight: 650; }
+#slot-summary { margin-top: .4rem; }
