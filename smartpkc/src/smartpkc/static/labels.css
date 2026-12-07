@@ -1,0 +1,28 @@
+.brand { text-decoration: none; }
+#summary { margin-top: .5rem; }
+#filter, #class { font: inherit; padding: .5rem; border: 1px solid var(--border); border-radius: .35rem; }
+.label-review { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 300px); gap: 1rem; }
+.label-toolbar { display: flex; gap: .5rem; justify-content: space-between; align-items: center; color: var(--muted); }
+.label-picture { position: relative; width: fit-content; max-width: 100%; margin: 1rem auto 0; }
+.label-picture img { display: block; max-width: 100%; max-height: 69vh; width: auto; height: auto; }
+.label-overlay { position: absolute; inset: 0; pointer-events: none; }
+.label-box { position: absolute; border: 2px solid var(--box-color); }
+.label-box[data-suggestion] { border-style: dashed; }
+.label-box[data-suggestion] span { background: var(--background); color: var(--box-color); }
+.label-picture[data-drawing] { cursor: crosshair; touch-action: none; user-select: none; }
+.label-draft { opacity: .65; }
+.label-box span { position: absolute; inset: 0 auto auto 0; padding: 0 .2rem; white-space: nowrap;
+  font-size: .75rem; background: var(--box-color); color: #121c20; font-weight: 700; }
+.label-details { align-self: start; display: grid; gap: .85rem; }
+.label-details h2 { font-size: .95rem; overflow-wrap: anywhere; }
+.label-details ul { margin: 0; padding-left: 1.1rem; }
+.label-details li + li { margin-top: .3rem; }
+.label-details li button { font-size: .79rem; padding: .15rem .35rem; margin-inline-start: .35rem; }
+.editor { display: grid; gap: .6rem; padding-block: .7rem; border-block: 1px solid var(--border); }
+.label-toggle { display: flex; align-items: center; gap: .55rem; }
+.label-toggle input { width: auto; }
+#issues { color: var(--warn); }
+@media (max-width: 760px) {
+  .label-review { grid-template-columns: 1fr; }
+  .label-toolbar button { padding-inline: .4rem; }
+}

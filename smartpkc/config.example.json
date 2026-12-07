@@ -1,0 +1,29 @@
+{
+  "mode": "demo",
+  "host": "127.0.0.1",
+  "port": 8000,
+  "serial_port": "COM5",
+  "tesseract": "tesseract",
+  "cameras": [
+    {
+      "source": 0,
+      "role": "entry",
+      "roi": [
+        0.2,
+        0.25,
+        0.6,
+        0.65
+      ],
+      "automatic": true,
+      "resolution": [
+        1920,
+        1080
+      ]
+    },
+    {
+      "source": 1,
+      "role": "overview"
+    }
+  ],
+  "dataset_dir": "../anh"
+}

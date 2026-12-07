@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
+  <title>SmartPKC · Chỗ đỗ</title>
+  <link rel="manifest" href="/assets/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/icon-192.png">
+  <link rel="stylesheet" href="/assets/style.css">
+  <script type="module" src="/assets/mobile.js"></script>
+</head>
+<body class="mobile">
+  <header class="topbar">
+    <div class="brand"><img src="/assets/icon-192.png" alt="" width="38" height="38"><span>SmartPKC</span></div>
+    <button class="quiet-button" type="button" id="install" hidden>Cài ứng dụng</button>
+  </header>
+  <main class="phone">
+    <p class="subtle">Bãi xe ngoài trời · Khuôn viên trường</p>
+    <h1>Tìm chỗ đỗ</h1>
+    <p class="connection" id="connection" aria-live="polite">Đang kết nối…</p>
+    <section class="capacity">
+      <h2>Chỗ còn trống</h2>
+      <p class="capacity-number"><strong id="free">—</strong><span> / 4</span></p>
+      <div class="meter" id="meter" aria-hidden="true"></div>
+    </section>
+    <section class="floor">
+      <h2>Sơ đồ chỗ đỗ</h2>
+      <div id="slots" class="slots" aria-live="polite"></div>
+      <div class="driveway"><span>Cổng vào</span><span>Đường nội bộ</span><span>Cổng ra</span></div>
+    </section>
+    <p class="subtle mobile-time" id="updated"></p>
+  </main>
+</body>
+</html>

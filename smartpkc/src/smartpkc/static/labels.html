@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmartPKC · Rà nhãn ảnh</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/labels.css">
+  <script type="module" src="/assets/labels.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/web"><img src="/assets/icon-192.png" alt="" width="38" height="38">SmartPKC</a>
+    <nav aria-label="Quản trị"><a href="/web">Cổng xe</a><a href="/diagnostics">Chẩn đoán</a></nav>
+  </header>
+  <main class="dashboard">
+    <section class="intro">
+      <div><h1>Rà nhãn ảnh</h1><p class="subtle" id="summary" aria-live="polite">Đang tải ảnh…</p></div>
+      <label>Hiển thị
+        <select id="filter">
+          <option value="all">Tất cả ảnh</option>
+          <option value="pending">Chưa rà</option>
+          <option value="fix">Cần sửa</option>
+          <option value="edited">Đã có bản sửa</option>
+          <option value="correct">Đã xác nhận đúng</option>
+          <option value="issues">Nhãn có cảnh báo</option>
+        </select>
+      </label>
+    </section>
+    <section class="label-review" id="review" aria-labelledby="file-name" hidden>
+      <div class="panel image-panel">
+        <div class="label-toolbar">
+          <button type="button" class="quiet-button" id="previous">← Ảnh trước</button>
+          <span id="position" aria-live="polite"></span>
+          <button type="button" class="quiet-button" id="next">Ảnh sau →</button>
+        </div>
+        <figure id="picture" class="label-picture">
+          <img id="image" alt="Ảnh đang rà nhãn" draggable="false">
+          <div class="label-overlay" id="overlay" aria-hidden="true"></div>
+        </figure>
+      </div>
+      <aside class="panel label-details">
+        <h2 id="file-name"></h2>
+        <label class="label-toggle"><input type="checkbox" id="show-labels" checked> Hiện khung nhãn</label>
+        <label class="label-toggle" id="compare" hidden><input type="checkbox" id="show-original"> Xem nhãn gốc</label>
+        <ul id="objects" aria-label="Nhãn trong ảnh"></ul>
+        <ul id="issues" aria-label="Cảnh báo nhãn" hidden></ul>
+        <div class="editor" id="editor">
+          <label>Lớp nhãn <select id="class"></select></label>
+          <div class="actions">
+            <button type="button" class="quiet-button" id="draw-box">Vẽ khung</button>
+            <button type="button" class="quiet-button" id="auto-label">Tự đánh nhãn</button>
+          </div>
+          <p class="subtle" id="draw-hint" hidden>Kéo trên ảnh để vẽ khung.</p>
+          <ul id="suggestions" aria-label="Khung gợi ý" hidden></ul>
+          <div class="actions" id="draft-actions" hidden>
+            <button type="button" id="save-labels">Lưu nhãn</button>
+            <button type="button" class="quiet-button" id="discard-labels">Bỏ chỉnh sửa</button>
+          </div>
+        </div>
+        <p id="review-state"></p>
+        <div class="actions">
+          <button type="button" data-review="correct">Xác nhận đúng</button>
+          <button type="button" class="quiet-button" data-review="fix">Cần sửa</button>
+          <button type="button" class="quiet-button" data-review="pending">Bỏ đánh dấu</button>
+        </div>
+        <p class="feedback" id="feedback" role="status"></p>
+      </aside>
+    </section>
+    <p class="panel" id="empty" hidden></p>
+  </main>
+</body>
+</html>

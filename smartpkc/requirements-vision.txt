@@ -1,0 +1,5 @@
+-r requirements.txt
+onnxruntime>=1.19,<2
+ultralytics>=8.3,<9
+paddlepaddle==3.2.2
+paddleocr==3.3.2
