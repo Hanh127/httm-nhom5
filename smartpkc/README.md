@@ -32,9 +32,9 @@ Mô phỏng lấy số ô đã chiếm từ các phiên gửi mở. Dữ liệu 
 4. Đặt camera cổng vào ở mục đầu với `role: "entry"` và camera toàn cảnh ở mục sau với `role: "overview"`. `source` là chỉ số camera USB hoặc URL RTSP. `roi` cho camera đọc biển là `[x, y, rộng, cao]`, tính theo tỷ lệ khung hình từ góc trên trái. Canh biển tại vạch dừng chiếm phần lớn ROI, ngắm phía đuôi nếu demo xe máy. Có thể dùng `role: "exit"` cho mục thứ hai nếu đổi sang camera đọc biển ở cổng ra.
 5. Chạy lại `run.ps1` và mở web quản trị trên laptop. Cho mỗi xe dừng tại vạch tới khi thanh chắn mở hết. Nếu camera cổng vào chưa xác nhận được, cho xe rời vùng E18 rồi thử lại. Ở cổng ra, chọn hoặc nhập biển của phiên gửi đang mở và xác nhận thanh toán mô phỏng.
 
-Số phiên gửi đang mở là giới hạn sức chứa tại cổng. HC-SR04 vẫn đo khoảng cách, phân loại ô và cập nhật LED, LCD cùng web. Số ô trống trên web có thể khác số phiên khi xe đang di chuyển trong bãi.
+Số phiên gửi đang mở là giới hạn sức chứa tại cổng. HC-SR04 vẫn đo khoảng cách và cập nhật LED, LCD. Web ưu tiên trạng thái từ camera toàn cảnh khi có kết quả mới và dùng dữ liệu HC-SR04 khi camera mất tín hiệu. Số ô trống trên web có thể khác số phiên khi xe đang di chuyển trong bãi.
 
-Camera toàn cảnh hiện có luồng hình trực tiếp. Khi triển khai định vị, có thể hiệu chỉnh một vùng xe đi vào và bốn vùng ô đỗ trên ảnh toàn cảnh. Dịch vụ laptop dùng sự kiện `PASS` của cổng vào, thời điểm và mã lượt để gắn biển đã đọc với xe vừa đi qua vùng vào. Sau đó dùng mã theo dõi của camera để ghi nhận ô mà xe dừng ổn định. Phần ghép biển số với xe và ô trên camera toàn cảnh vẫn đang chờ triển khai.
+Camera toàn cảnh nhận diện ô nào có xe trong bố cục `slot_zones`, kể cả khi `serial_port` là `null`. Điền bốn vùng theo thứ tự ô 1–4, mỗi vùng gồm bốn điểm `[x, y]` theo thứ tự quanh viền và chuẩn hóa từ 0 đến 1 trên khung hình hiển thị. Hiệu chỉnh lại các vùng nếu đổi góc đặt camera. Phần ghép biển số từ camera cổng vào với từng xe trong bãi vẫn đang chờ triển khai.
 
 Mở `http://127.0.0.1:8000/diagnostics` để thử lõi tại laptop. Trang này hiển thị khung hình, độ phân giải, FPS nguồn, tuổi khung hình, khoảng cách 4 ô và trạng thái hai cổng. Camera ở chế độ tự động tự hiển thị kết quả OCR khi xe tới. Nút **Thử đọc biển** dành cho camera đọc biển chưa bật chế độ tự động. Các chỉ số cảm biến cần bản tin Serial từ ESP32. Khi thay đổi thứ tự cắm camera USB, kiểm tra lại chỉ số `source` trong cấu hình.
 
@@ -59,7 +59,7 @@ Cài thư viện từ `requirements-vision.txt`. Tải `inference.json`, `infere
 
 ### Camera trực tiếp và CUDA
 
-SmartPKC lấy khung hình và mã hóa luồng MJPEG cho web trên các luồng riêng. Luồng nhận diện lấy khung mới nhất. Trang chẩn đoán hiển thị FPS thực của camera và FPS xử lý nhận diện. Đặt `capture_fps` cho camera USB có `resolution` để yêu cầu tốc độ từ driver.
+SmartPKC lấy khung hình và mã hóa luồng MJPEG cho web trên các luồng riêng. Luồng nhận diện lấy khung mới nhất. Trang chẩn đoán hiển thị FPS thực của camera và FPS xử lý nhận diện. Đặt `capture_fps` cho camera USB có `resolution` để yêu cầu tốc độ từ driver. Có thể đặt `"zoom": 1.25` cho camera cổng vào để phóng khung quanh vùng dừng. Ảnh xem và bộ nhận diện dùng cùng khung đã cắt.
 
 Đặt `"inference_device": "cuda:0"` ở camera cổng vào để chạy YOLO, PaddleOCR và các model dự phòng trên GPU. CUDA cần PyTorch có CUDA, ONNX Runtime GPU và trọng số PP-OCRv5 ONNX. Nếu model không nạp được vào CUDA, ứng dụng báo lỗi nhận diện. Luồng hình camera tiếp tục chạy.
 
@@ -74,7 +74,7 @@ powershell -ExecutionPolicy Bypass -File .\run.ps1
 
 Script dùng hai bản ONNX được xuất từ đúng các phiên bản trọng số PaddlePaddle ở trên. Ảnh camera được xử lý cục bộ. [Nguồn ONNX](https://huggingface.co/nakamura196/ppocrv5-mobile-web-onnx/tree/dc7e2271c00d961a4c0a38dcebe23beb735ba33e) · [Tài liệu CUDA của ONNX Runtime](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html)
 
-Đặt `dataset_dir` theo đường dẫn tương đối từ tệp cấu hình hoặc dùng đường dẫn tuyệt đối. Mở [Rà nhãn ảnh](http://127.0.0.1:8000/labels) để xem khung YOLO từ tệp `.txt` cạnh ảnh hoặc trong thư mục `labels`. Tên lớp lấy từ `data.yaml`. **Tự đánh nhãn** gợi ý khung ô tô, xe tải và biển số từ mô hình cục bộ. Chọn **Dùng** ở từng gợi ý, hoặc kéo trên ảnh để vẽ khung, rồi **Lưu nhãn**. Bản chỉnh YOLO nằm trong `data/dataset-labels/` và được ưu tiên hiển thị trên trang. Dùng **Xem nhãn gốc** để so sánh. Kết quả rà soát lưu ở `data/dataset-review.json`.
+Đặt `dataset_dir` theo đường dẫn tương đối từ tệp cấu hình hoặc dùng đường dẫn tuyệt đối. Mở [Rà nhãn ảnh](http://127.0.0.1:8000/labels) để xem khung YOLO từ tệp `.txt` cạnh ảnh hoặc trong thư mục `labels`. Bộ lọc **Lớp trong ảnh** đếm số ảnh có từng lớp và có thể dùng cùng bộ lọc trạng thái rà soát. Tên lớp lấy từ `data.yaml`. **Tự đánh nhãn** gợi ý khung ô tô, xe tải và biển số từ mô hình cục bộ. Chọn **Dùng** ở từng gợi ý, hoặc kéo trên ảnh để vẽ khung, rồi **Lưu nhãn**. Bản chỉnh YOLO nằm trong `data/dataset-labels/` và được ưu tiên hiển thị trên trang. Dùng **Xem nhãn gốc** để so sánh. Kết quả rà soát lưu ở `data/dataset-review.json`.
 
 | Phần cứng | Đấu chân |
 | --- | --- |

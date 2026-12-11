@@ -14,7 +14,7 @@ from .automatic import AutomaticReader
 from .autolabel import AutoLabeler
 from .dataset import Dataset
 from .plate_text_reader import PlateTextReader
-from .parking import Parking
+from .parking import CAPACITY, Parking
 from .transport import SerialBridge
 from .vision import OCRCamera, normalize_plate
 
@@ -129,6 +129,8 @@ def create_app(parking, dataset=None, labeler=None):
         state = parking.snapshot(admin=True)
         state["recognition"] = [automatic_status(camera) for camera in parking.cameras]
         state["camera_online"] = [camera.diagnostics()["online"] for camera in parking.cameras]
+        if parking.overview:
+            state["overview"] = parking.overview.diagnostics()
         return jsonify(state)
 
     def automatic_status(camera):
@@ -150,6 +152,9 @@ def create_app(parking, dataset=None, labeler=None):
                             "role": parking.camera_roles[lane],
                             "automatic": automatic_status(camera),
                             "usb_index": camera.source if isinstance(camera.source, int) else None})
+            overview = getattr(camera, "overview", None)
+            if overview:
+                cameras[-1]["overview"] = overview.diagnostics()
         return jsonify(demo=parking.demo, esp=esp, cameras=cameras)
 
     @app.get("/api/admin/cameras/<int:lane>.jpg")
@@ -272,26 +277,50 @@ def camera_config(config, config_dir=None):
         fps = camera.get("capture_fps", 30)
         if type(fps) is not int or not 1 <= fps <= 120:
             raise ValueError("capture_fps phải nằm trong khoảng 1 đến 120.")
-        reader = OCRCamera(source, roi, executable, role, resolution, fps)
+        zoom = camera.get("zoom", 1)
+        if type(zoom) not in (int, float) or not 1 <= zoom <= 2:
+            raise ValueError("zoom của camera phải nằm trong khoảng 1 đến 2.")
+        reader = OCRCamera(source, roi, executable, role, resolution, fps, zoom)
         automatic = camera.get("automatic", False)
         if type(automatic) is not bool or (automatic and role == "overview"):
             raise ValueError("Chỉ bật automatic trên camera đọc biển.")
-        entry_model = camera.get("detection_model")
-        if entry_model is not None:
-            if role != "entry" or not automatic or not isinstance(entry_model, str) or not entry_model.strip():
-                raise ValueError("detection_model chỉ dùng với camera cổng vào bật automatic.")
-            entry_model = (config_dir or Path.cwd()) / entry_model
-            if entry_model.suffix.lower() != ".pt" or not entry_model.is_file():
+        zones = camera.get("slot_zones")
+        if zones is not None:
+            if (role != "overview" or not isinstance(zones, list) or len(zones) != CAPACITY
+                    or any(not isinstance(zone, list) or len(zone) != 4
+                           or any(not isinstance(point, list) or len(point) != 2
+                                  or any(type(v) not in (float, int) or not 0 <= v <= 1 for v in point)
+                                  for point in zone)
+                           for zone in zones)):
+                raise ValueError("slot_zones cần bốn ô trên camera toàn cảnh, mỗi ô có bốn điểm [x, y].")
+            import cv2
+            import numpy as np
+
+            if any(not cv2.isContourConvex(np.asarray(zone, dtype=np.float32)) for zone in zones):
+                raise ValueError("Mỗi ô trong slot_zones phải là tứ giác lồi, các điểm đi quanh viền ô.")
+        model = camera.get("detection_model")
+        if model is not None:
+            if not ((role == "entry" and automatic) or zones) or not isinstance(model, str) or not model.strip():
+                raise ValueError("detection_model dùng với camera cổng vào bật automatic hoặc camera toàn cảnh có ô đỗ.")
+            model = (config_dir or Path.cwd()) / model
+            if model.suffix.lower() != ".pt" or not model.is_file():
                 raise ValueError("detection_model cần trỏ tới tệp trọng số .pt có sẵn.")
+        models = Path(__file__).resolve().parents[2] / "data" / "models"
+        device = camera.get("inference_device", "cpu")
         if automatic:
-            models = Path(__file__).resolve().parents[2] / "data" / "models"
             if any(not (models / name).is_file() for name in ("yolo11n.pt", "plate-yolov9t.onnx")):
                 raise ValueError("Cần đặt yolo11n.pt và plate-yolov9t.onnx trong data/models.")
-            device = camera.get("inference_device", "cpu")
-            if device not in ("cpu", "cuda:0") or (device == "cuda:0" and not entry_model):
+            if device not in ("cpu", "cuda:0") or (device == "cuda:0" and not model):
                 raise ValueError("inference_device dùng cpu hoặc cuda:0 với model cổng vào.")
-            reader.automatic = AutomaticReader(reader, models, entry_model,
-                                               PlateTextReader(device) if entry_model else None, device)
+            reader.automatic = AutomaticReader(reader, models, model,
+                                               PlateTextReader(device) if model else None, device)
+        if zones is not None:
+            from .overview import OverviewReader
+
+            model = model or models / "yolo11n.pt"
+            if not model.is_file() or device not in ("cpu", "cuda:0"):
+                raise ValueError("Camera toàn cảnh cần tệp model .pt và inference_device cpu hoặc cuda:0.")
+            reader.overview = OverviewReader(reader, zones, model, device)
         result.append(reader)
     if result[0].source == result[1].source:
         raise ValueError("Hãy cấu hình hai nguồn camera khác nhau.")
@@ -344,6 +373,8 @@ def main():
         camera.reader.start()
         if camera.automatic:
             camera.automatic.thread.start()
+        if camera.overview:
+            camera.overview.thread.start()
     if bridge:
         parking.sender = bridge.send
         bridge.thread.start()
@@ -371,6 +402,8 @@ def main():
                 camera.preview_worker.join(2)
             if camera.automatic:
                 camera.automatic.thread.join(2)
+            if camera.overview:
+                camera.overview.thread.join(2)
         parking.db.close()
 
 

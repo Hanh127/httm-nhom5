@@ -1,4 +1,4 @@
-import {cameraPreview, poll, recognitionText, setText} from "./shared.js";
+import {cameraPreview, overviewText, poll, recognitionText, setText} from "./shared.js";
 
 const cards = [...document.querySelectorAll(".camera-card")];
 const laneNames = ["Vào", "Ra"];
@@ -124,8 +124,9 @@ poll("/api/admin/diagnostics", (state) => {
     const inference = cam?.automatic?.detection_fps;
     const device = cam?.automatic?.device === "cuda:0" ? "CUDA" : "CPU";
     const timing = detection != null ? ` · ${device} ${detection} ms${inference != null ? ` · nhận diện ${inference} FPS` : ""}` : "";
+    const parking = overviewText(cam?.overview);
     setText(card.querySelector(".metrics"), cam?.online
-      ? `${source} · ${cam.width} × ${cam.height} · ${cam.fps ?? missing} FPS${codec} · khung ${cam.age_ms} ms trước${timing}`
+      ? `Trực tuyến · ${source} · ${cam.width} × ${cam.height} · ${cam.fps ?? missing} FPS${codec} · khung ${cam.age_ms} ms trước${timing}${parking ? " · " + parking : ""}`
       : `${source} · chưa có ảnh`);
     button.disabled = !cam?.online || card.dataset.scanning === "true";
     if (cam?.automatic) renderAutomatic(card, cam.automatic, cam.online);

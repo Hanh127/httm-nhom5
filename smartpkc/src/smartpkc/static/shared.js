@@ -14,6 +14,15 @@ export function recognitionText(result) {
   return "Chờ xe tới vạch dừng";
 }
 
+export function overviewText(result) {
+  if (!result) return "";
+  if (result.error) return result.error;
+  if (!result.occupied?.some((busy) => busy !== null)) return "Đang nhận diện ô đỗ";
+  const occupied = result.occupied.flatMap((busy, index) => busy ? [index + 1] : []);
+  if (occupied.length) return "Có xe ở ô " + occupied.join(", ");
+  return result.occupied.includes(null) ? "Đang xác nhận các ô đỗ" : "Cả 4 ô trống";
+}
+
 function setMarkup(node, markup) {
   if (node.dataset.markup !== markup) {
     node.innerHTML = markup;
@@ -23,9 +32,11 @@ function setMarkup(node, markup) {
 
 export function renderAvailability(state) {
   const connection = document.querySelector("#connection");
-  connection.dataset.online = state?.online === true;
+  const fromCamera = state?.slot_source === "camera";
+  connection.dataset.online = state?.online === true || fromCamera;
   setText(connection, !state ? "Mất kết nối máy chủ"
     : state.demo ? "Đang mô phỏng"
+    : fromCamera ? "Ô đỗ cập nhật từ camera toàn cảnh"
     : state.online ? "Đã kết nối ESP32" : "Đang chờ ESP32");
   setText(document.querySelector("#free"), state?.free ?? "—");
   setMarkup(document.querySelector("#meter"), Array.from({length: 4}, (_, i) =>
@@ -33,7 +44,7 @@ export function renderAvailability(state) {
   setMarkup(document.querySelector("#slots"), Array.from({length: 4}, (_, i) => {
     const slot = state?.slots[i];
     let [kind, label] = ["unknown", "Chưa rõ"];
-    if (state?.online && slot) {
+    if ((state?.online || fromCamera) && slot) {
       if (slot.f === "ERROR") [kind, label] = ["fault", "Cần kiểm tra"];
       else if (slot.o === 1 || slot.o === true) [kind, label] = ["busy", "Có xe"];
       else if (slot.o === 0 || slot.o === false) [kind, label] = ["free", "Trống"];

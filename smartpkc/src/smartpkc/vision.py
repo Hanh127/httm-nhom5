@@ -26,16 +26,29 @@ def normalize_plate(value):
 
 
 class OCRCamera:
-    def __init__(self, source, roi, executable, role="entry", resolution=None, fps=30):
+    def __init__(self, source, roi, executable, role="entry", resolution=None, fps=30, zoom=1):
         self.source = source
         self.roi = roi
+        self.zoom = zoom
+        self.crop = None
+        if zoom > 1:
+            x, y, width, height = roi
+            size = 1 / zoom
+            left = min(max(0, x + (width - size) / 2), 1 - size)
+            top = min(max(0, y + (height - size) / 2), 1 - size)
+            self.crop = (left, top, size, size)
+            self.roi = ((max(x, left) - left) / size, (max(y, top) - top) / size,
+                        (min(x + width, left + size) - max(x, left)) / size,
+                        (min(y + height, top + size) - max(y, top)) / size)
         self.executable = executable
         self.role = role
         self.resolution = resolution
         self.requested_fps = fps
         self.automatic = None
+        self.overview = None
         self.frames = threading.Condition()
         self.latest = None
+        self.capture_size = None
         self.pixel_format = None
         self.frame_times = deque(maxlen=90)
         self.stopped = threading.Event()
@@ -81,9 +94,12 @@ class OCRCamera:
                     ok, frame = capture.read()
                     if not ok:
                         break
+                    height, width = frame.shape[:2]
+                    frame = self.zoom_frame(frame)
                     with self.frames:
                         now = time.monotonic()
                         self.latest = (now, frame)
+                        self.capture_size = (width, height)
                         self.pixel_format = tag if tag.isascii() and tag.isprintable() else None
                         self.frame_times.append(now)
                         self.frames.notify_all()
@@ -95,6 +111,12 @@ class OCRCamera:
                     self.frame_times.clear()
                     self.frames.notify_all()
             self.stopped.wait(2)
+
+    def zoom_frame(self, frame):
+        if self.crop is None:
+            return frame
+        left, top, right, bottom = roi_box(frame, self.crop)
+        return frame[top:max(top + 1, bottom), left:max(left + 1, right)]
 
     def preview(self):
         with self.frames:
@@ -121,6 +143,8 @@ class OCRCamera:
                     if box:
                         scaled = tuple(round(value * scale) for value in box)
                         cv2.rectangle(frame, scaled[:2], scaled[2:], color, 2)
+        if self.overview:
+            self.overview.draw(frame, latest[0], scale)
         if self.role != "overview" and not self.automatic:
             left, top, right, bottom = roi_box(frame, self.roi)
             cv2.rectangle(frame, (left, top), (right - 1, bottom - 1), (150, 239, 168), 1)
@@ -175,9 +199,11 @@ class OCRCamera:
             if age > 3:
                 return {"online": False}
             height, width = self.latest[1].shape[:2]
+            capture_width, capture_height = self.capture_size or (width, height)
             span = self.frame_times[-1] - self.frame_times[0]
             fps = (len(self.frame_times) - 1) / span if span else None
-            return {"online": True, "width": width, "height": height,
+            return {"online": True, "width": capture_width, "height": capture_height,
+                    "frame_width": width, "frame_height": height, "zoom": self.zoom,
                     "pixel_format": self.pixel_format,
                     "fps": round(fps, 1) if fps is not None else None,
                     "age_ms": round(age * 1000)}
