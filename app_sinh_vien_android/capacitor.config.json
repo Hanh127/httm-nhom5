@@ -1,9 +1,0 @@
-{
-  "appId": "edu.bdu.smartparking",
-  "appName": "BDU Smart Parking",
-  "webDir": "www",
-  "server": {
-    "androidScheme": "http",
-    "cleartext": true
-  }
-}

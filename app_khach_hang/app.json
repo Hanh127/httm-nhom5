@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Smart Parking Khách Hàng",
+    "slug": "smart-parking-khach-hang",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.nhom5.smartparking"
+    },
+    "ios": {
+      "bundleIdentifier": "com.nhom5.smartparking"
+    },
+    "plugins": [
+      "expo-asset"
+    ]
+  }
+}

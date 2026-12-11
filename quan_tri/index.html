@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Trị Bãi Đỗ Xe · Executive Dashboard</title>
+  <style>
+    :root {
+      --bg: #070c17;
+      --sidebar: #0b1222;
+      --card: rgba(16, 25, 45, 0.88);
+      --card-2: #152039;
+      --border: rgba(148, 163, 184, 0.16);
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #4f9cf9;
+      --gold: #eab354;
+      --purple: #6366f1;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.10) 0%, transparent 40%),
+        radial-gradient(circle at 85% 10%, rgba(234, 179, 84, 0.08) 0%, transparent 35%),
+        var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 235px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Sidebar trái */
+    .sidebar {
+      background: linear-gradient(180deg, #0c1426 0%, #080d1a 100%);
+      border-right: 1px solid var(--border);
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .tab-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .tab-left { display: flex; align-items: center; gap: 11px; }
+    .tab-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--ink); }
+    .tab-btn.active {
+      background: linear-gradient(90deg, rgba(234, 179, 84, 0.16), rgba(79, 156, 249, 0.08));
+      color: #fff;
+      border-color: rgba(234, 179, 84, 0.35);
+      box-shadow: inset 3px 0 0 var(--gold);
+    }
+    .tab-btn.active svg { color: var(--gold); }
+    .nav-badge {
+      background: var(--red);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      display: none;
+    }
+    .sidebar-foot {
+      padding: 14px 10px 4px;
+      border-top: 1px solid var(--border);
+    }
+    .slogan {
+      font-style: italic;
+      font-size: 12.5px;
+      color: #e2c07d;
+      line-height: 1.45;
+      margin-bottom: 10px;
+    }
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: #6ee7b7;
+    }
+    .conn-pill.err { color: #fca5a5; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    /* Nội dung phải */
+    .main { padding: 18px 22px 26px; width: 100%; max-width: 1400px; }
+
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(120deg, rgba(16, 28, 52, 0.95) 0%, rgba(22, 38, 68, 0.78) 60%, rgba(30, 41, 59, 0.85) 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 22px;
+      margin-bottom: 16px;
+    }
+    .hero-title { font-size: 16px; font-weight: 600; color: #f8fafc; }
+    .hero-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .hero-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    select, input {
+      background: #0b1222;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .btn {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* 4 KPI cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      overflow: hidden;
+    }
+    .kpi-ico {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 20px;
+    }
+    .ico-blue { background: radial-gradient(circle at 30% 30%, #3b82f6, #1d4ed8); color: #fff; box-shadow: 0 0 18px rgba(59, 130, 246, 0.35); }
+    .ico-gold { background: radial-gradient(circle at 30% 30%, #f59e0b, #92400e); color: #fff; box-shadow: 0 0 18px rgba(245, 158, 11, 0.3); }
+    .ico-purple { background: radial-gradient(circle at 30% 30%, #818cf8, #4338ca); color: #fff; box-shadow: 0 0 18px rgba(99, 102, 241, 0.35); }
+    .ico-green { background: radial-gradient(circle at 30% 30%, #34d399, #047857); color: #fff; box-shadow: 0 0 18px rgba(16, 185, 129, 0.35); }
+
+    .kpi-body { position: relative; z-index: 1; flex: 1; min-width: 0; }
+    .kpi-val { font-size: 22px; font-weight: 800; color: #fff; line-height: 1.15; }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .kpi-delta { font-size: 11.5px; font-weight: 700; color: #4ade80; margin-top: 5px; }
+    .kpi-spark {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 110px;
+      height: 42px;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .cap-track {
+      margin-top: 8px;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      width: 110px;
+    }
+    .cap-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Dashboard grid */
+    .dash-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+    }
+    .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .link-btn {
+      background: transparent;
+      border: 0;
+      color: #e2c07d;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+    .pill-group {
+      display: inline-flex;
+      background: #0b1222;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .pill-btn {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .pill-btn.active { background: #1e3a5f; color: #fff; }
+
+    .legend-inline {
+      display: flex;
+      justify-content: flex-end;
+      gap: 14px;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .legend-inline span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot-sm { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .donut-legend { display: flex; flex-direction: column; gap: 12px; min-width: 145px; }
+    .dl-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; gap: 12px; }
+    .dl-left { display: flex; align-items: center; gap: 7px; color: var(--muted); }
+
+    .rev-big {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .rev-big strong { font-size: 23px; font-weight: 800; color: #fff; }
+    .rev-big span { font-size: 12px; font-weight: 700; color: #4ade80; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th {
+      text-align: left;
+      padding: 9px 10px;
+      color: var(--muted);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+      white-space: nowrap;
+    }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+
+    .status-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .st-ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
+    .st-wait { background: rgba(59, 130, 246, 0.16); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.3); }
+    .st-err { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+    .alert-list { display: flex; flex-direction: column; gap: 12px; }
+    .alert-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+    }
+    .alert-item:last-child { border-bottom: 0; padding-bottom: 0; }
+    .alert-left { display: flex; gap: 10px; align-items: flex-start; }
+    .alert-ico {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .a-danger { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .a-info { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+    .alert-title { font-size: 12.5px; font-weight: 600; color: #f1f5f9; }
+    .alert-time { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    @media (max-width: 1060px) { .dash-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+      .nav-list { flex-direction: row; flex-wrap: wrap; }
+      .tab-btn { width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div>
+        <nav class="nav-list" role="tablist">
+          <button class="tab-btn active" onclick="switchTab('overview', this)">
+            <span class="tab-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+              Tổng quan
+            </span>
+          </button>
+          <button class="tab-btn" onclick="switchTab('stats', this)">
+            <span class="tab-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
+              Thống kê
+            </span>
+          </button>
+          <button class="tab-btn" onclick="switchTab('history', this)">
+            <span class="tab-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              Lịch sử hoạt động
+            </span>
+          </button>
+          <button class="tab-btn" onclick="switchTab('cards', this)">
+            <span class="tab-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+              Quản lý thẻ
+            </span>
+          </button>
+          <button class="tab-btn" onclick="switchTab('alerts', this)">
+            <span class="tab-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              Thông báo
+            </span>
+            <span class="nav-badge" id="alertBadge">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-foot">
+        <div class="slogan">Smart Parking<br/>Giám sát Doanh thu</div>
+        <span id="connPill" class="conn-pill"><span class="dot"></span><span id="connText">Đang kết nối MySQL...</span></span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="hero">
+        <div>
+          <div class="hero-title">Chúc một ngày làm việc hiệu quả và thành công.</div>
+          <div class="hero-sub" id="kpiTime">Dữ liệu đồng bộ thời gian thực từ MySQL · Cập nhật: —</div>
+        </div>
+        <div class="hero-actions">
+          <select id="refreshSel" onchange="setAutoRefresh()">
+            <option value="5000" selected>Tự cập nhật: 5s</option>
+            <option value="15000">Tự cập nhật: 15s</option>
+            <option value="0">Tắt tự động</option>
+          </select>
+          <button class="btn" onclick="loadAll()">Làm mới</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-ico ico-blue">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>
+          </div>
+          <div class="kpi-body">
+            <div class="kpi-val" id="kpiTurnsToday">0</div>
+            <div class="kpi-label">Xe đã ra vào hôm nay</div>
+            <div class="kpi-delta" id="kpiTurnsSub">↑ Vào: 0 · Ra: 0</div>
+          </div>
+          <svg class="kpi-spark" viewBox="0 0 110 42"><path d="M0,36 Q20,26 38,30 T74,18 T110,8" fill="none" stroke="#4f9cf9" stroke-width="2"/></svg>
+        </div>
+
+        <div class="kpi">
+          <div class="kpi-ico ico-gold">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+          </div>
+          <div class="kpi-body">
+            <div class="kpi-val" id="kpiCompleted">0</div>
+            <div class="kpi-label">Tổng lượt thu phí</div>
+            <div class="kpi-delta" style="color:#eab354" id="kpiCardsSub">Thẻ hệ thống: 0</div>
+          </div>
+          <svg class="kpi-spark" viewBox="0 0 110 42"><path d="M0,38 Q22,34 45,24 T82,20 T110,10" fill="none" stroke="#eab354" stroke-width="2"/></svg>
+        </div>
+
+        <div class="kpi">
+          <div class="kpi-ico ico-purple">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6"/></svg>
+          </div>
+          <div class="kpi-body">
+            <div class="kpi-val" id="kpiRevToday">0đ</div>
+            <div class="kpi-label">Doanh thu hôm nay</div>
+            <div class="kpi-delta" id="kpiAvgSub">TB: 0đ / lượt</div>
+          </div>
+          <svg class="kpi-spark" viewBox="0 0 110 42"><path d="M0,34 Q28,36 52,26 T88,16 T110,12" fill="none" stroke="#818cf8" stroke-width="2"/></svg>
+        </div>
+
+        <div class="kpi">
+          <div class="kpi-ico ico-green">P</div>
+          <div class="kpi-body">
+            <div class="kpi-val" id="kpiSlots">— / 4</div>
+            <div class="kpi-label">Chỗ trống hiện tại</div>
+            <div class="cap-track"><div class="cap-fill" id="capFill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 1: TỔNG QUAN -->
+      <div id="tab-overview" class="tab-pane active">
+        <div class="dash-grid">
+          <div class="col">
+            <div class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#eab354" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
+                  Thống kê xe ra vào
+                </div>
+                <div class="pill-group" id="rangePills">
+                  <button class="pill-btn" onclick="setRange(7, this)">7 ngày</button>
+                  <button class="pill-btn active" onclick="setRange(10, this)">10 ngày</button>
+                  <button class="pill-btn" onclick="setRange(30, this)">30 ngày</button>
+                </div>
+              </div>
+              <div class="legend-inline">
+                <span><i class="dot-sm" style="background:#4f9cf9"></i> Xe vào</span>
+                <span><i class="dot-sm" style="background:#eab354"></i> Xe ra</span>
+              </div>
+              <div id="trafficBarChart"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  Hoạt động gần đây
+                </div>
+                <button class="link-btn" onclick="switchTabByName('history')">Xem tất cả →</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Thời gian</th>
+                      <th>Biển số / Thẻ</th>
+                      <th>Loại xe</th>
+                      <th>Phí</th>
+                      <th>Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recentBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#eab354" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                  Loại phương tiện
+                </div>
+              </div>
+              <div id="vehicleDonut"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4f9cf9" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+                  Doanh thu theo thời gian
+                </div>
+                <span style="font-size:11.5px;color:var(--muted)">Tổng tích lũy</span>
+              </div>
+              <div class="rev-big">
+                <strong id="revMonthBig">0đ</strong>
+                <span>↑ Tháng này</span>
+              </div>
+              <div id="revenueAreaChart"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
+                  Cảnh báo &amp; Thông báo
+                </div>
+                <button class="link-btn" onclick="switchTabByName('alerts')">Xem tất cả →</button>
+              </div>
+              <div class="alert-list" id="recentAlerts"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: THỐNG KÊ DOANH THU CHI TIẾT -->
+      <div id="tab-stats" class="tab-pane">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Phân tích doanh thu theo nguồn thu &amp; phương tiện</div>
+          </div>
+          <div id="statsDetailBox"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: LỊCH SỬ HOẠT ĐỘNG -->
+      <div id="tab-history" class="tab-pane">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Lịch sử lượt xe ra / vào</div>
+            <div class="hero-actions">
+              <input id="searchInput" type="text" placeholder="Tìm biển số / mã thẻ..." oninput="loadSessions()" />
+              <select id="statusFilter" onchange="loadSessions()">
+                <option value="all">Tất cả trạng thái</option>
+                <option value="completed">Thành công</option>
+                <option value="parked">Đang gửi</option>
+                <option value="alert_mismatch">Cảnh báo</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thời gian vào</th>
+                  <th>Thời gian ra</th>
+                  <th>Biển số</th>
+                  <th>Mã thẻ</th>
+                  <th>Loại xe</th>
+                  <th>Phí đỗ</th>
+                  <th>Thanh toán</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody id="sessionsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: QUẢN LÝ THẺ & GIAO DỊCH -->
+      <div id="tab-cards" class="tab-pane">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Sổ giao dịch thu phí &amp; Ví thành viên</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Mã thẻ</th>
+                  <th>Hình thức</th>
+                  <th>Số tiền</th>
+                  <th>Nội dung</th>
+                </tr>
+              </thead>
+              <tbody id="txBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: THÔNG BÁO -->
+      <div id="tab-alerts" class="tab-pane">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Toàn bộ cảnh báo &amp; nhật ký hệ thống</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Nguồn</th>
+                  <th>Mức độ</th>
+                  <th>Nội dung</th>
+                </tr>
+              </thead>
+              <tbody id="logsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const API_BASE = (location.port === "8000") ? "" : "http://127.0.0.1:8000";
+    let timer = null;
+    let currentRange = 10;
+    let cachedOverview = null;
+
+    const money = (n) => Number(n || 0).toLocaleString("vi-VN") + "đ";
+    const shortMoney = (n) => {
+      n = Number(n || 0);
+      if (n >= 1000000) return (n / 1000000).toFixed(1).replace(".0", "") + "tr";
+      if (n >= 1000) return Math.round(n / 1000) + "k";
+      return String(n);
+    };
+
+    function statusPill(st) {
+      if (st === "completed") return '<span class="status-pill st-ok">Thành công</span>';
+      if (st === "parked") return '<span class="status-pill st-wait">Đang gửi</span>';
+      return '<span class="status-pill st-err">Cảnh báo</span>';
+    }
+
+    async function fetchJson(path) {
+      const res = await fetch(API_BASE + path, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }
+
+    function setRange(days, btn) {
+      currentRange = days;
+      document.querySelectorAll("#rangePills .pill-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (cachedOverview) renderTrafficBarChart(cachedOverview.daily_traffic);
+    }
+
+    function renderTrafficBarChart(allDays) {
+      const box = document.getElementById("trafficBarChart");
+      const days = (allDays || []).slice(-currentRange);
+      if (!days.length) {
+        box.innerHTML = '<div style="color:#94a3b8;font-size:13px;padding:30px;text-align:center">Chưa có dữ liệu.</div>';
+        return;
+      }
+      const w = 560, h = 210, padL = 36, padR = 12, padT = 16, padB = 30;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const maxVal = Math.max(...days.map(d => Math.max(d.entries, d.exits)), 5);
+      const step = plotW / days.length;
+      const bw = Math.min(18, step * 0.28);
+
+      const grid = [0, 0.5, 1].map(t => {
+        const y = padT + plotH * (1 - t);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(148,163,184,0.14)"/>
+          <text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#94a3b8" font-size="11">${Math.round(maxVal * t)}</text>
+        `;
+      }).join("");
+
+      const bars = days.map((d, i) => {
+        const cx = padL + step * i + step / 2;
+        const hIn = Math.max(4, (d.entries / maxVal) * plotH);
+        const hOut = Math.max(4, (d.exits / maxVal) * plotH);
+        return `
+          <g>
+            <rect x="${cx - bw - 2}" y="${padT + plotH - hIn}" width="${bw}" height="${hIn}" rx="3" fill="url(#gBlue)">
+              <title>${d.day_label}: ${d.entries} xe vào</title>
+            </rect>
+            <rect x="${cx + 2}" y="${padT + plotH - hOut}" width="${bw}" height="${hOut}" rx="3" fill="url(#gGold)">
+              <title>${d.day_label}: ${d.exits} xe ra (${money(d.revenue)})</title>
+            </rect>
+            <text x="${cx}" y="${h - 8}" text-anchor="middle" fill="#94a3b8" font-size="11">${d.day_label}</text>
+          </g>
+        `;
+      }).join("");
+
+      box.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" style="width:100%;max-height:220px">
+          <defs>
+            <linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+            <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f6d365"/><stop offset="100%" stop-color="#c98a1e"/></linearGradient>
+          </defs>
+          ${grid}${bars}
+        </svg>
+      `;
+    }
+
+    function renderVehicleDonut(items) {
+      const box = document.getElementById("vehicleDonut");
+      let oto = 0, tai = 0;
+      (items || []).forEach(it => {
+        if (it.vehicle_type === "xe_tai") tai += Number(it.cnt || 0);
+        else oto += Number(it.cnt || 0);
+      });
+      const total = oto + tai;
+      if (!total) {
+        box.innerHTML = '<div style="color:#94a3b8;font-size:13px;padding:24px;text-align:center">Chưa có dữ liệu.</div>';
+        return;
+      }
+      const r = 50, c = 2 * Math.PI * r;
+      const otoLen = (oto / total) * c;
+      const taiLen = c - otoLen;
+      const otoPct = Math.round((oto / total) * 100);
+      const taiPct = 100 - otoPct;
+
+      box.innerHTML = `
+        <div class="donut-wrap">
+          <svg width="136" height="136" viewBox="0 0 136 136">
+            <circle cx="68" cy="68" r="${r}" fill="none" stroke="#1e293b" stroke-width="18"/>
+            <circle cx="68" cy="68" r="${r}" fill="none" stroke="#4f9cf9" stroke-width="18"
+              stroke-dasharray="${otoLen} ${c}" transform="rotate(-90 68 68)"/>
+            <circle cx="68" cy="68" r="${r}" fill="none" stroke="#eab354" stroke-width="18"
+              stroke-dasharray="${taiLen} ${c}" stroke-dashoffset="${-otoLen}" transform="rotate(-90 68 68)"/>
+            <text x="68" y="63" text-anchor="middle" fill="#94a3b8" font-size="11">Tổng</text>
+            <text x="68" y="81" text-anchor="middle" fill="#fff" font-size="16" font-weight="800">${total}</text>
+          </svg>
+          <div class="donut-legend">
+            <div class="dl-row">
+              <div class="dl-left"><span class="dot-sm" style="background:#4f9cf9"></span>Ô tô</div>
+              <b>${otoPct}%</b>
+            </div>
+            <div class="dl-row">
+              <div class="dl-left"><span class="dot-sm" style="background:#eab354"></span>Xe tải</div>
+              <b>${taiPct}%</b>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRevenueAreaChart(days) {
+      const box = document.getElementById("revenueAreaChart");
+      if (!days || !days.length) {
+        box.innerHTML = '<div style="color:#94a3b8;font-size:12.5px">Chưa có dữ liệu doanh thu.</div>';
+        return;
+      }
+      const w = 360, h = 115, padX = 14, padT = 22, padB = 12;
+      const plotW = w - padX * 2, plotH = h - padT - padB;
+      const maxVal = Math.max(...days.map(d => Number(d.revenue || 0)), 10000);
+      const pts = days.map((d, i) => {
+        const x = padX + (days.length === 1 ? plotW / 2 : (plotW / (days.length - 1)) * i);
+        const y = padT + plotH - (Number(d.revenue || 0) / maxVal) * plotH;
+        return { x, y, label: d.day_label, rev: Number(d.revenue || 0) };
+      });
+      const lineD = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      const areaD = `${lineD} L${pts[pts.length - 1].x.toFixed(1)},${h - padB} L${pts[0].x.toFixed(1)},${h - padB} Z`;
+      const last = pts[pts.length - 1];
+      const dots = pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3" fill="#60a5fa"><title>${p.label}: ${money(p.rev)}</title></circle>`).join("");
+
+      box.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" style="width:100%;max-height:120px">
+          <defs>
+            <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(79,156,249,0.45)"/>
+              <stop offset="100%" stop-color="rgba(79,156,249,0.02)"/>
+            </linearGradient>
+          </defs>
+          <path d="${areaD}" fill="url(#areaGrad)"/>
+          <path d="${lineD}" fill="none" stroke="#60a5fa" stroke-width="2.4"/>
+          ${dots}
+          <circle cx="${last.x}" cy="${last.y}" r="5" fill="#fff" stroke="#4f9cf9" stroke-width="2.5"/>
+          <rect x="${Math.max(4, last.x - 74)}" y="${Math.max(2, last.y - 22)}" width="72" height="17" rx="4" fill="#0f172a" stroke="rgba(148,163,184,0.3)"/>
+          <text x="${Math.max(4, last.x - 74) + 36}" y="${Math.max(2, last.y - 22) + 12}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${money(last.rev)}</text>
+        </svg>
+      `;
+    }
+
+    function renderStatsDetail(d) {
+      const box = document.getElementById("statsDetailBox");
+      let wallet = 0, cash = 0;
+      (d.payment_breakdown || []).forEach(p => {
+        if (p.payment_method === "wallet") wallet += Number(p.revenue || 0);
+        if (p.payment_method === "cash") cash += Number(p.revenue || 0);
+      });
+      const vRows = (d.vehicle_breakdown || []).map(v => `
+        <tr>
+          <td><b>${v.vehicle_type === "xe_tai" ? "Xe tải (15.000đ/h)" : "Ô tô (10.000đ/h)"}</b></td>
+          <td>${v.cnt} lượt</td>
+          <td><b style="color:#4ade80">${money(v.revenue)}</b></td>
+        </tr>
+      `).join("");
+
+      box.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:16px">
+          <div style="background:#0b1222;border:1px solid var(--border);border-radius:12px;padding:14px">
+            <div style="font-size:12px;color:var(--muted)">Thu qua Ví thành viên</div>
+            <div style="font-size:22px;font-weight:800;color:#4f9cf9;margin-top:6px">${money(wallet)}</div>
+          </div>
+          <div style="background:#0b1222;border:1px solid var(--border);border-radius:12px;padding:14px">
+            <div style="font-size:12px;color:var(--muted)">Thu Tiền mặt vãng lai</div>
+            <div style="font-size:22px;font-weight:800;color:#22c55e;margin-top:6px">${money(cash)}</div>
+          </div>
+          <div style="background:#0b1222;border:1px solid var(--border);border-radius:12px;padding:14px">
+            <div style="font-size:12px;color:var(--muted)">Tổng doanh thu tích lũy</div>
+            <div style="font-size:22px;font-weight:800;color:#eab354;margin-top:6px">${money(d.total_revenue)}</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Loại phương tiện</th><th>Số lượt</th><th>Doanh thu đóng góp</th></tr></thead>
+            <tbody>${vRows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function loadOverview() {
+      const d = await fetchJson("/api/admin/overview");
+      cachedOverview = d;
+
+      const todayTotal = d.today_entries + d.today_exits;
+      document.getElementById("kpiTurnsToday").textContent = todayTotal.toLocaleString("vi-VN");
+      document.getElementById("kpiTurnsSub").textContent = `↑ Vào: ${d.today_entries} · Ra: ${d.today_exits}`;
+      document.getElementById("kpiCompleted").textContent = Number(d.completed_count || 0).toLocaleString("vi-VN");
+      document.getElementById("kpiCardsSub").textContent = `Thẻ hệ thống: ${d.total_cards || 0}`;
+      document.getElementById("kpiRevToday").textContent = money(d.today_revenue);
+      document.getElementById("kpiAvgSub").textContent = `TB: ${money(d.avg_fee)} / lượt`;
+      document.getElementById("kpiSlots").textContent = `${d.empty_slots} / ${d.total_slots}`;
+
+      const occPct = d.total_slots ? Math.min(100, Math.round((d.empty_slots / d.total_slots) * 100)) : 0;
+      document.getElementById("capFill").style.width = `${occPct}%`;
+      document.getElementById("kpiTime").textContent = `Dữ liệu đồng bộ thời gian thực từ MySQL · Cập nhật: ${d.server_time}`;
+      document.getElementById("revMonthBig").textContent = money(d.month_revenue);
+
+      const badge = document.getElementById("alertBadge");
+      if (d.alert_count > 0) {
+        badge.style.display = "inline-block";
+        badge.textContent = d.alert_count;
+      } else {
+        badge.style.display = "none";
+      }
+
+      renderTrafficBarChart(d.daily_traffic);
+      renderVehicleDonut(d.vehicle_breakdown);
+      renderRevenueAreaChart(d.daily_revenue);
+      renderStatsDetail(d);
+
+      document.getElementById("recentBody").innerHTML = (d.recent_sessions || []).map(r => `
+        <tr>
+          <td>${(r.time_out || r.time_in || "").slice(5, 16)}</td>
+          <td><b>${r.plate_out || r.plate_in || r.rfid_uid}</b></td>
+          <td>${r.vehicle_type === "xe_tai" ? "Xe tải" : "Ô tô"}</td>
+          <td><b style="color:#4ade80">${money(r.fee)}</b></td>
+          <td>${statusPill(r.status)}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("recentAlerts").innerHTML = (d.recent_logs || []).map(l => {
+        const isDanger = l.level === "danger";
+        return `
+          <div class="alert-item">
+            <div class="alert-left">
+              <div class="alert-ico ${isDanger ? "a-danger" : "a-info"}">${isDanger ? "!" : "i"}</div>
+              <div class="alert-title">${l.message}</div>
+            </div>
+            <div class="alert-time">${(l.created_at || "").slice(11, 16)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function loadSessions() {
+      const status = document.getElementById("statusFilter").value;
+      const q = document.getElementById("searchInput").value.trim();
+      const params = new URLSearchParams({ status, limit: "60" });
+      if (q) params.set("q", q);
+      const rows = await fetchJson("/api/admin/sessions?" + params.toString());
+      document.getElementById("sessionsBody").innerHTML = rows.length ? rows.map(r => `
+        <tr>
+          <td>${r.time_in || "—"}</td>
+          <td>${r.time_out || "—"}</td>
+          <td><b>${r.plate_out || r.plate_in || "—"}</b></td>
+          <td>${r.rfid_uid}</td>
+          <td>${r.vehicle_type === "xe_tai" ? "Xe tải" : "Ô tô"}</td>
+          <td><b style="color:#4ade80">${money(r.fee)}</b></td>
+          <td>${r.payment_method === "wallet" ? "Ví" : r.payment_method === "cash" ? "Tiền mặt" : "—"}</td>
+          <td>${statusPill(r.status)}</td>
+        </tr>
+      `).join("") : '<tr><td colspan="8" style="text-align:center;color:#94a3b8">Chưa có dữ liệu</td></tr>';
+    }
+
+    async function loadTransactionsAndLogs() {
+      const [txs, logs] = await Promise.all([
+        fetchJson("/api/admin/transactions?limit=50"),
+        fetchJson("/api/admin/logs?limit=50"),
+      ]);
+      document.getElementById("txBody").innerHTML = txs.map(t => `
+        <tr>
+          <td>${t.created_at}</td>
+          <td><b>${t.rfid_uid}</b></td>
+          <td>${t.tx_type === "parking_fee_wallet" ? "Ví thành viên" : t.tx_type === "parking_fee_cash" ? "Tiền mặt" : "Nạp ví"}</td>
+          <td><b style="color:#4ade80">${money(Math.abs(t.amount))}</b></td>
+          <td>${t.description}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("logsBody").innerHTML = logs.map(l => `
+        <tr>
+          <td>${l.created_at}</td>
+          <td>${l.source || "—"}</td>
+          <td>${l.level === "danger" ? '<span class="status-pill st-err">Cảnh báo</span>' : '<span class="status-pill st-wait">Thông tin</span>'}</td>
+          <td>${l.message}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadAll() {
+      const pill = document.getElementById("connPill");
+      const text = document.getElementById("connText");
+      try {
+        await Promise.all([loadOverview(), loadSessions(), loadTransactionsAndLogs()]);
+        pill.className = "conn-pill";
+        text.textContent = "Đã kết nối MySQL";
+      } catch (e) {
+        pill.className = "conn-pill err";
+        text.textContent = "Mất kết nối MySQL";
+      }
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      if (btn) btn.classList.add("active");
+    }
+
+    function switchTabByName(name) {
+      const map = { overview: 0, stats: 1, history: 2, cards: 3, alerts: 4 };
+      const btns = document.querySelectorAll(".tab-btn");
+      switchTab(name, btns[map[name]]);
+    }
+
+    function setAutoRefresh() {
+      if (timer) clearInterval(timer);
+      const ms = Number(document.getElementById("refreshSel").value);
+      if (ms > 0) timer = setInterval(loadAll, ms);
+    }
+
+    loadAll();
+    setAutoRefresh();
+  </script>
+</body>
+</html>

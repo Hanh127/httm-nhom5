@@ -1,0 +1,666 @@
+"""Shared FastAPI Backend (MySQL 8.0) serving HMI and Admin Monitoring Dashboard."""
+
+from __future__ import annotations
+
+import math
+from contextlib import asynccontextmanager
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Literal, Optional
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, RedirectResponse
+from pydantic import BaseModel, Field
+
+from database import TARIFF_VND_PER_HOUR, db_session, execute_sql, init_db, query_all, query_one
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+QUAN_TRI_DIR = ROOT_DIR / "quan_tri"
+HMI_DIR = ROOT_DIR / "hmi"
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="Smart Parking Nhóm 5 - Shared Backend (MySQL)", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def _serialize_dt(val: Any) -> str | None:
+    if val is None:
+        return None
+    if isinstance(val, datetime):
+        return val.strftime("%Y-%m-%d %H:%M:%S")
+    return str(val)
+
+
+def _serialize_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    for row in rows:
+        for k, v in list(row.items()):
+            if isinstance(v, datetime):
+                row[k] = _serialize_dt(v)
+    return rows
+
+
+# ==================== STATIC PORTALS ====================
+
+
+@app.get("/")
+def root_redirect():
+    return RedirectResponse(url="/quan-tri")
+
+
+@app.get("/quan-tri")
+def serve_admin_dashboard():
+    return FileResponse(QUAN_TRI_DIR / "index.html")
+
+
+@app.get("/hmi")
+def serve_hmi_page():
+    return FileResponse(HMI_DIR / "hmi_servo.html")
+
+
+@app.get("/api/health")
+def health_check() -> dict[str, Any]:
+    with db_session() as conn:
+        row = query_one(conn, "SELECT 1 AS ok")
+    return {"status": "ok", "mysql": bool(row and row.get("ok") == 1)}
+
+
+# ==================== ADMIN MONITORING API (READ-ONLY) ====================
+
+
+@app.get("/api/admin/overview")
+def admin_overview() -> dict[str, Any]:
+    with db_session() as conn:
+        slots = _serialize_rows(
+            query_all(
+                conn,
+                "SELECT slot_id, CONCAT('Ô ', slot_id) AS slot_name, status, distance_cm, updated_at FROM parking_slots ORDER BY slot_id",
+            )
+        )
+        empty_slots = sum(1 for s in slots if s["status"] == "empty")
+        occupied_slots = sum(1 for s in slots if s["status"] == "occupied")
+
+        parked_row = query_one(
+            conn,
+            "SELECT COUNT(*) AS cnt FROM parking_sessions WHERE status IN ('parked', 'awaiting_cash')",
+        )
+        today_in_row = query_one(
+            conn,
+            "SELECT COUNT(*) AS cnt FROM parking_sessions WHERE DATE(time_in) = CURDATE()",
+        )
+        today_out_row = query_one(
+            conn,
+            "SELECT COUNT(*) AS cnt FROM parking_sessions WHERE time_out IS NOT NULL AND DATE(time_out) = CURDATE()",
+        )
+        today_rev_row = query_one(
+            conn,
+            """
+            SELECT COALESCE(SUM(fee), 0) AS total
+            FROM parking_sessions
+            WHERE status = 'completed' AND time_out IS NOT NULL AND DATE(time_out) = CURDATE()
+            """,
+        )
+        total_rev_row = query_one(
+            conn,
+            "SELECT COALESCE(SUM(fee), 0) AS total FROM parking_sessions WHERE status = 'completed'",
+        )
+        month_rev_row = query_one(
+            conn,
+            """
+            SELECT COALESCE(SUM(fee), 0) AS total
+            FROM parking_sessions
+            WHERE status = 'completed' AND time_out IS NOT NULL
+              AND YEAR(time_out) = YEAR(CURDATE()) AND MONTH(time_out) = MONTH(CURDATE())
+            """,
+        )
+        completed_cnt_row = query_one(
+            conn,
+            "SELECT COUNT(*) AS cnt, COALESCE(AVG(fee), 0) AS avg_fee FROM parking_sessions WHERE status = 'completed'",
+        )
+        alert_row = query_one(
+            conn,
+            "SELECT COUNT(*) AS cnt FROM parking_sessions WHERE status = 'alert_mismatch'",
+        )
+        by_type = query_all(
+            conn,
+            """
+            SELECT vehicle_type, COUNT(*) AS cnt, COALESCE(SUM(fee), 0) AS revenue
+            FROM parking_sessions
+            GROUP BY vehicle_type
+            """,
+        )
+        by_payment = query_all(
+            conn,
+            """
+            SELECT payment_method, COUNT(*) AS cnt, COALESCE(SUM(fee), 0) AS revenue
+            FROM parking_sessions
+            WHERE status = 'completed'
+            GROUP BY payment_method
+            """,
+        )
+        daily_rev = query_all(
+            conn,
+            """
+            SELECT DATE(time_out) AS day_date,
+                   COUNT(*) AS turns,
+                   COALESCE(SUM(fee), 0) AS revenue
+            FROM parking_sessions
+            WHERE status = 'completed' AND time_out IS NOT NULL
+            GROUP BY DATE(time_out)
+            ORDER BY day_date DESC
+            LIMIT 10
+            """,
+        )
+        daily_rev.reverse()
+        for row in daily_rev:
+            dval = row.get("day_date")
+            row["day_label"] = dval.strftime("%d/%m") if hasattr(dval, "strftime") else str(dval)
+            row["day_date"] = str(dval)
+            row["revenue"] = int(row.get("revenue", 0) or 0)
+        for row in by_type:
+            row["revenue"] = int(row.get("revenue", 0) or 0)
+        for row in by_payment:
+            row["revenue"] = int(row.get("revenue", 0) or 0)
+        hourly_rows = query_all(
+            conn,
+            """
+            SELECT HOUR(time_in) AS hr, COUNT(*) AS cnt
+            FROM parking_sessions
+            WHERE DATE(time_in) = CURDATE()
+            GROUP BY HOUR(time_in)
+            ORDER BY hr ASC
+            """,
+        )
+        member_cnt_row = query_one(conn, "SELECT COUNT(*) AS cnt FROM members")
+        card_cnt_row = query_one(conn, "SELECT COUNT(*) AS cnt FROM cards")
+        daily_in_rows = query_all(
+            conn,
+            """
+            SELECT DATE(time_in) AS day_date, COUNT(*) AS entries
+            FROM parking_sessions
+            GROUP BY DATE(time_in)
+            ORDER BY day_date DESC
+            LIMIT 10
+            """,
+        )
+        daily_in_map = {str(r["day_date"]): int(r["entries"] or 0) for r in daily_in_rows}
+        recent_sessions = _serialize_rows(
+            query_all(
+                conn,
+                """
+                SELECT id, rfid_uid, vehicle_type, plate_in, plate_out, time_in, time_out, fee, status
+                FROM parking_sessions
+                ORDER BY id DESC
+                LIMIT 5
+                """,
+            )
+        )
+        recent_logs = _serialize_rows(
+            query_all(conn, "SELECT id, level, source, message, created_at FROM system_logs ORDER BY id DESC LIMIT 4")
+        )
+
+    daily_traffic = []
+    for row in daily_rev:
+        d_str = row["day_date"]
+        daily_traffic.append(
+            {
+                "day_label": row["day_label"],
+                "day_date": d_str,
+                "entries": daily_in_map.get(d_str, int(row.get("turns", 0) or 0)),
+                "exits": int(row.get("turns", 0) or 0),
+                "revenue": row["revenue"],
+            }
+        )
+
+    return {
+        "total_slots": len(slots) or 4,
+        "empty_slots": empty_slots,
+        "occupied_slots": occupied_slots,
+        "active_vehicles": int((parked_row or {}).get("cnt", 0)),
+        "today_entries": int((today_in_row or {}).get("cnt", 0)),
+        "today_exits": int((today_out_row or {}).get("cnt", 0)),
+        "today_revenue": int((today_rev_row or {}).get("total", 0)),
+        "month_revenue": int((month_rev_row or {}).get("total", 0)),
+        "total_revenue": int((total_rev_row or {}).get("total", 0)),
+        "completed_count": int((completed_cnt_row or {}).get("cnt", 0)),
+        "avg_fee": int(round(float((completed_cnt_row or {}).get("avg_fee", 0) or 0))),
+        "alert_count": int((alert_row or {}).get("cnt", 0)),
+        "total_members": int((member_cnt_row or {}).get("cnt", 0)),
+        "total_cards": int((card_cnt_row or {}).get("cnt", 0)),
+        "vehicle_breakdown": by_type,
+        "payment_breakdown": by_payment,
+        "daily_revenue": _serialize_rows(daily_rev),
+        "daily_traffic": daily_traffic,
+        "hourly_traffic": hourly_rows,
+        "recent_sessions": recent_sessions,
+        "recent_logs": recent_logs,
+        "slots": slots,
+        "server_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+
+@app.get("/api/admin/slots")
+def admin_slots() -> list[dict[str, Any]]:
+    with db_session() as conn:
+        return _serialize_rows(
+            query_all(
+                conn,
+                "SELECT slot_id, CONCAT('Ô ', slot_id) AS slot_name, status, distance_cm, updated_at FROM parking_slots ORDER BY slot_id",
+            )
+        )
+
+
+@app.get("/api/admin/sessions")
+def admin_sessions(
+    status: Optional[str] = Query(default=None),
+    q: Optional[str] = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+) -> list[dict[str, Any]]:
+    clauses: list[str] = []
+    params: list[Any] = []
+
+    if status and status != "all":
+        clauses.append("s.status = %s")
+        params.append(status)
+    if q:
+        like = f"%{q.strip()}%"
+        clauses.append("(s.plate_in LIKE %s OR s.plate_out LIKE %s OR s.rfid_uid LIKE %s)")
+        params.extend([like, like, like])
+
+    where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    sql = f"""
+        SELECT s.*, IF(s.slot_id IS NULL, NULL, CONCAT('Ô ', s.slot_id)) AS slot_name
+        FROM parking_sessions s
+        {where_sql}
+        ORDER BY s.id DESC
+        LIMIT %s
+    """
+    params.append(limit)
+    with db_session() as conn:
+        return _serialize_rows(query_all(conn, sql, tuple(params)))
+
+
+@app.get("/api/admin/transactions")
+def admin_transactions(limit: int = Query(default=50, ge=1, le=200)) -> list[dict[str, Any]]:
+    with db_session() as conn:
+        return _serialize_rows(
+            query_all(
+                conn,
+                """
+                SELECT t.*, m.full_name
+                FROM transactions t
+                LEFT JOIN members m ON t.student_id = m.student_id
+                ORDER BY t.id DESC
+                LIMIT %s
+                """,
+                (limit,),
+            )
+        )
+
+
+@app.get("/api/admin/members")
+def admin_members() -> list[dict[str, Any]]:
+    with db_session() as conn:
+        return _serialize_rows(
+            query_all(
+                conn,
+                """
+                SELECT m.*, c.in_use
+                FROM members m
+                JOIN cards c ON m.rfid_uid = c.rfid_uid
+                ORDER BY m.student_id
+                """,
+            )
+        )
+
+
+@app.get("/api/admin/logs")
+def admin_logs(limit: int = Query(default=40, ge=1, le=200)) -> list[dict[str, Any]]:
+    with db_session() as conn:
+        return _serialize_rows(
+            query_all(conn, "SELECT * FROM system_logs ORDER BY id DESC LIMIT %s", (limit,))
+        )
+
+
+# ==================== SHARED WRITE API (FOR HMI / HARDWARE / AI) ====================
+
+
+class SlotItemIn(BaseModel):
+    slot_id: int = Field(..., ge=1, le=4)
+    status: Literal["empty", "occupied", "misaligned", "error"]
+    distance_cm: Optional[float] = None
+
+
+class SlotsSyncIn(BaseModel):
+    slots: list[SlotItemIn]
+
+
+class GateEntryIn(BaseModel):
+    rfid_uid: str
+    plate_in: str
+    vehicle_type: Literal["oto", "xe_tai"] = "oto"
+    slot_id: Optional[int] = Field(default=None, ge=1, le=4)
+
+
+class GateExitIn(BaseModel):
+    rfid_uid: str
+    plate_out: str
+    payment_method: Literal["wallet", "cash"] = "cash"
+
+
+@app.post("/api/hmi/slots")
+def sync_slots(body: SlotsSyncIn) -> dict[str, Any]:
+    with db_session() as conn:
+        for item in body.slots:
+            execute_sql(
+                conn,
+                """
+                INSERT INTO parking_slots (slot_id, status, distance_cm)
+                VALUES (%s, %s, %s)
+                ON DUPLICATE KEY UPDATE status = VALUES(status), distance_cm = VALUES(distance_cm)
+                """,
+                (item.slot_id, item.status, item.distance_cm),
+            )
+    return {"updated": len(body.slots)}
+
+
+@app.post("/api/gate/entry")
+def record_gate_entry(body: GateEntryIn) -> dict[str, Any]:
+    with db_session() as conn:
+        card = query_one(conn, "SELECT * FROM cards WHERE rfid_uid = %s", (body.rfid_uid,))
+        if not card:
+            raise HTTPException(status_code=404, detail="Thẻ RFID không tồn tại")
+        if card["is_locked"]:
+            execute_sql(
+                conn,
+                "INSERT INTO system_logs (source, level, message) VALUES ('SECURITY', 'danger', %s)",
+                (f"Từ chối thẻ bị khóa tại cổng vào: {body.rfid_uid}",),
+            )
+            raise HTTPException(status_code=403, detail="Thẻ RFID đang bị khóa")
+
+        sid = execute_sql(
+            conn,
+            """
+            INSERT INTO parking_sessions (rfid_uid, slot_id, card_type, vehicle_type, plate_in, status)
+            VALUES (%s, %s, %s, %s, %s, 'parked')
+            """,
+            (body.rfid_uid, body.slot_id, card["card_type"], body.vehicle_type, body.plate_in),
+        )
+        execute_sql(conn, "UPDATE cards SET in_use = 1 WHERE rfid_uid = %s", (body.rfid_uid,))
+        execute_sql(
+            conn,
+            "INSERT INTO system_logs (session_id, source, level, message) VALUES (%s, 'GATE_IN', 'info', %s)",
+            (sid, f"Xe {body.plate_in} vào bãi (Thẻ {body.rfid_uid})"),
+        )
+    return {"session_id": sid, "status": "parked"}
+
+
+@app.post("/api/gate/exit")
+def record_gate_exit(body: GateExitIn) -> dict[str, Any]:
+    with db_session() as conn:
+        session = query_one(
+            conn,
+            """
+            SELECT * FROM parking_sessions
+            WHERE rfid_uid = %s AND status IN ('parked', 'awaiting_cash')
+            ORDER BY id DESC LIMIT 1
+            """,
+            (body.rfid_uid,),
+        )
+        if not session:
+            raise HTTPException(status_code=404, detail="Không tìm thấy phiên gửi đang mở")
+
+        if session["plate_in"].strip().upper() != body.plate_out.strip().upper():
+            execute_sql(
+                conn,
+                "UPDATE parking_sessions SET plate_out = %s, status = 'alert_mismatch' WHERE id = %s",
+                (body.plate_out, session["id"]),
+            )
+            execute_sql(
+                conn,
+                "INSERT INTO system_logs (session_id, source, level, message) VALUES (%s, 'SECURITY', 'danger', %s)",
+                (session["id"], f"CẢNH BÁO TRÁO XE! Vào [{session['plate_in']}] != Ra [{body.plate_out}]"),
+            )
+            raise HTTPException(status_code=403, detail="Biển số ra không khớp biển số vào")
+
+        now = datetime.now()
+        hours = max(1, math.ceil((now - session["time_in"]).total_seconds() / 3600))
+        rate = TARIFF_VND_PER_HOUR.get(session["vehicle_type"], 10000)
+        fee = hours * rate
+
+        execute_sql(
+            conn,
+            """
+            UPDATE parking_sessions
+            SET plate_out = %s, time_out = %s, fee = %s, payment_method = %s, status = 'completed'
+            WHERE id = %s
+            """,
+            (body.plate_out, now.strftime("%Y-%m-%d %H:%M:%S"), fee, body.payment_method, session["id"]),
+        )
+        execute_sql(conn, "UPDATE cards SET in_use = 0 WHERE rfid_uid = %s", (body.rfid_uid,))
+
+        member = query_one(conn, "SELECT * FROM members WHERE rfid_uid = %s", (body.rfid_uid,))
+        if body.payment_method == "wallet" and member:
+            execute_sql(conn, "UPDATE members SET balance = balance - %s WHERE student_id = %s", (fee, member["student_id"]))
+            execute_sql(
+                conn,
+                """
+                INSERT INTO transactions (student_id, rfid_uid, tx_type, amount, description, created_at)
+                VALUES (%s, %s, 'parking_fee_wallet', %s, %s, NOW())
+                """,
+                (member["student_id"], body.rfid_uid, -fee, f"Trừ phí đỗ xe {body.plate_out} ({hours} giờ)"),
+            )
+        else:
+            execute_sql(
+                conn,
+                """
+                INSERT INTO transactions (student_id, rfid_uid, tx_type, amount, description, created_at)
+                VALUES (NULL, %s, 'parking_fee_cash', %s, %s, NOW())
+                """,
+                (body.rfid_uid, fee, f"Thu tiền mặt {body.plate_out} ({hours} giờ)"),
+            )
+
+        execute_sql(
+            conn,
+            "INSERT INTO system_logs (session_id, source, level, message) VALUES (%s, 'GATE_OUT', 'info', %s)",
+            (session["id"], f"Xe {body.plate_out} ra bãi - Phí {fee:,}đ ({body.payment_method})"),
+        )
+    return {"session_id": session["id"], "fee": fee, "status": "completed"}
+
+
+# ==================== CUSTOMER MOBILE APP API ====================
+
+
+class CustomerLoginIn(BaseModel):
+    student_id: str
+    password: str = Field(..., min_length=6, max_length=128)
+
+
+class CustomerRegisterIn(BaseModel):
+    student_id: str = Field(..., min_length=3, max_length=32)
+    full_name: str = Field(..., min_length=2, max_length=120)
+    role: Literal["student", "lecturer"] = "student"
+    registered_plate: str = Field(..., min_length=4, max_length=32)
+    vehicle_type: Literal["oto", "xe_tai"] = "oto"
+    rfid_uid: Optional[str] = Field(default=None, max_length=64)
+    password: str = Field(..., min_length=6, max_length=128)
+
+
+class CustomerTopupIn(CustomerLoginIn):
+    amount: int = Field(..., ge=10000, le=5000000)
+
+
+class CustomerLockIn(CustomerLoginIn):
+    locked: bool
+
+
+@app.get("/api/customer/slots")
+def customer_slots() -> dict[str, Any]:
+    with db_session() as conn:
+        slots = _serialize_rows(
+            query_all(
+                conn,
+                "SELECT slot_id, CONCAT('Ô ', slot_id) AS slot_name, status, updated_at FROM parking_slots ORDER BY slot_id",
+            )
+        )
+    empty_cnt = sum(1 for s in slots if s["status"] == "empty")
+    return {"total": len(slots) or 4, "empty": empty_cnt, "slots": slots}
+
+
+@app.post("/api/customer/login")
+def customer_login(body: CustomerLoginIn) -> dict[str, Any]:
+    with db_session() as conn:
+        member = _authenticate_customer(conn, body)
+
+        if isinstance(member.get("created_at"), datetime):
+            member["created_at"] = _serialize_dt(member["created_at"])
+
+        sessions = _serialize_rows(
+            query_all(
+                conn,
+                """
+                SELECT id, plate_in, plate_out, time_in, time_out, fee, payment_method, status
+                FROM parking_sessions
+                WHERE rfid_uid = %s
+                  AND (plate_in = %s OR plate_out = %s)
+                ORDER BY id DESC
+                LIMIT 15
+                """,
+                (member["rfid_uid"], member["registered_plate"], member["registered_plate"]),
+            )
+        )
+        transactions = _serialize_rows(
+            query_all(
+                conn,
+                """
+                SELECT id, student_id, rfid_uid, tx_type, amount, description, created_at
+                FROM transactions
+                WHERE rfid_uid = %s
+                  AND student_id = %s
+                  AND (tx_type = 'topup' OR description LIKE %s)
+                ORDER BY id DESC
+                LIMIT 15
+                """,
+                (member["rfid_uid"], member["student_id"], f"%{member['registered_plate']}%"),
+            )
+        )
+    return {"member": member, "sessions": sessions, "transactions": transactions}
+
+
+@app.post("/api/customer/register")
+def customer_register(body: CustomerRegisterIn) -> dict[str, Any]:
+    student_id = body.student_id.strip()
+    full_name = body.full_name.strip()
+    registered_plate = body.registered_plate.strip().upper()
+    if not student_id or not full_name or not registered_plate:
+        raise HTTPException(status_code=400, detail="Vui lòng điền đầy đủ mã thành viên, họ tên và biển số xe")
+
+    rfid_uid = (body.rfid_uid or "").strip().upper()
+    if not rfid_uid:
+        suffix = student_id[-4:] if len(student_id) >= 4 else student_id
+        rfid_uid = f"MEM-{suffix}-{uuid4().hex[:4].upper()}"
+
+    with db_session() as conn:
+        if query_one(conn, "SELECT student_id FROM members WHERE student_id = %s", (student_id,)):
+            raise HTTPException(status_code=409, detail="Mã thành viên đã tồn tại")
+        if query_one(conn, "SELECT student_id FROM members WHERE rfid_uid = %s", (rfid_uid,)):
+            raise HTTPException(status_code=409, detail="Mã thẻ RFID đã được gán cho thành viên khác")
+
+        existing_card = query_one(conn, "SELECT rfid_uid, card_type FROM cards WHERE rfid_uid = %s", (rfid_uid,))
+        if not existing_card:
+            execute_sql(
+                conn,
+                "INSERT INTO cards (rfid_uid, card_type, label, is_locked, in_use) VALUES (%s, 'member', %s, 0, 0)",
+                (rfid_uid, f"Thẻ {full_name}"[:100]),
+            )
+        elif existing_card.get("card_type") != "member":
+            execute_sql(
+                conn,
+                "UPDATE cards SET card_type = 'member', label = %s WHERE rfid_uid = %s",
+                (f"Thẻ {full_name}"[:100], rfid_uid),
+            )
+
+        execute_sql(
+            conn,
+            """
+            INSERT INTO members (student_id, full_name, role, rfid_uid, registered_plate, vehicle_type, balance, password_hash, is_locked)
+            VALUES (%s, %s, %s, %s, %s, %s, 0, SHA2(%s, 256), 0)
+            """,
+            (student_id, full_name, body.role, rfid_uid, registered_plate, body.vehicle_type, body.password),
+        )
+        execute_sql(
+            conn,
+            "INSERT INTO system_logs (source, level, message) VALUES ('MOBILE_APP', 'info', %s)",
+            (f"Đăng ký thành viên mới: {full_name} ({student_id}) - {registered_plate}"[:255],),
+        )
+
+        member = query_one(conn, "SELECT * FROM members WHERE student_id = %s", (student_id,))
+        if member:
+            member.pop("password_hash", None)
+            if isinstance(member.get("created_at"), datetime):
+                member["created_at"] = _serialize_dt(member["created_at"])
+
+    return {"member": member, "sessions": [], "transactions": []}
+
+
+@app.post("/api/customer/topup")
+def customer_topup(body: CustomerTopupIn) -> dict[str, Any]:
+    with db_session() as conn:
+        member = _authenticate_customer(conn, body)
+        execute_sql(conn, "UPDATE members SET balance = balance + %s WHERE student_id = %s", (body.amount, member["student_id"]))
+        execute_sql(
+            conn,
+            """
+            INSERT INTO transactions (student_id, rfid_uid, tx_type, amount, description, created_at)
+            VALUES (%s, %s, 'topup', %s, %s, NOW())
+            """,
+            (member["student_id"], member["rfid_uid"], body.amount, f"Nạp tiền ví qua App (+{body.amount:,}đ)"),
+        )
+        updated = query_one(conn, "SELECT balance FROM members WHERE student_id = %s", (member["student_id"],))
+    return {"balance": int((updated or {}).get("balance", 0))}
+
+
+@app.post("/api/customer/lock-card")
+def customer_lock_card(body: CustomerLockIn) -> dict[str, Any]:
+    flag = 1 if body.locked else 0
+    with db_session() as conn:
+        member = _authenticate_customer(conn, body)
+        execute_sql(conn, "UPDATE cards SET is_locked = %s WHERE rfid_uid = %s", (flag, member["rfid_uid"]))
+        execute_sql(conn, "UPDATE members SET is_locked = %s WHERE student_id = %s", (flag, member["student_id"]))
+        execute_sql(
+            conn,
+            "INSERT INTO system_logs (source, level, message) VALUES ('MOBILE_APP', %s, %s)",
+            ("warning" if body.locked else "info", f"Khách {member['full_name']} ({member['rfid_uid']}) đã {'KHÓA' if body.locked else 'MỞ KHÓA'} thẻ từ App"),
+        )
+    return {"is_locked": body.locked}
+
+
+def _authenticate_customer(conn: Any, body: CustomerLoginIn) -> dict[str, Any]:
+    member = query_one(
+        conn,
+        "SELECT * FROM members WHERE student_id = %s AND password_hash = SHA2(%s, 256)",
+        (body.student_id.strip(), body.password),
+    )
+    if not member:
+        raise HTTPException(status_code=401, detail="Mã thành viên hoặc mật khẩu không đúng")
+    member.pop("password_hash", None)
+    return member
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
