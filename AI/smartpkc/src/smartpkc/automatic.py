@@ -5,7 +5,8 @@ import time
 from collections import Counter, deque
 from typing import NamedTuple
 
-from .cuda import onnx_session, require_cuda
+from .cuda import require_cuda
+from .plate_detection import PlateDetector
 
 
 VEHICLE_CLASSES = [2, 3, 5, 7]
@@ -24,6 +25,10 @@ def area(box):
 
 def intersection(a, b):
     return area((max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])))
+
+
+def same_plate_region(a, b):
+    return intersection(a, b) >= 0.30 * max(area(a), area(b))
 
 
 def roi_box(frame, roi):
@@ -53,20 +58,13 @@ def select_vehicle(candidates, region):
 
 class Detectors:
     def __init__(self, model_dir, device="cpu"):
-        import cv2
-        import numpy as np
         import torch
         from ultralytics import YOLO
 
-        self.cv2 = cv2
-        self.np = np
         self.device = device
         torch.set_num_threads(min(4, os.cpu_count() or 1))
         self.vehicle_model = YOLO(str(model_dir / "yolo11n.pt"))
-        self.plate_model = onnx_session(model_dir / "plate-yolov9t.onnx", device)
-        model_input = self.plate_model.get_inputs()[0]
-        self.plate_input = model_input.name
-        self.plate_size = model_input.shape[-1]
+        self.plate_detector = PlateDetector(model_dir / "plate-yolov9t.onnx", device)
 
     def locate_vehicle(self, frame, roi):
         prediction = self.vehicle_model.predict(
@@ -81,25 +79,7 @@ class Detectors:
         return vehicle, self.locate_plate(frame, vehicle[0], roi_box(frame, roi))
 
     def plate_candidates(self, frame):
-        height, width = frame.shape[:2]
-        if min(height, width) < 2:
-            return
-        size = self.plate_size
-        scale = min(size / width, size / height)
-        scaled_w = max(1, round(width * scale))
-        scaled_h = max(1, round(height * scale))
-        left, top = (size - scaled_w) // 2, (size - scaled_h) // 2
-        canvas = self.np.full((size, size, 3), 114, dtype=self.np.uint8)
-        canvas[top:top + scaled_h, left:left + scaled_w] = self.cv2.resize(frame, (scaled_w, scaled_h))
-        blob = self.cv2.dnn.blobFromImage(canvas, 1 / 255, swapRB=True)
-        rows = self.plate_model.run(None, {self.plate_input: blob})[0]
-        for _, x, y, right, bottom, _, score in rows:
-            if score < 0.22:
-                continue
-            box = (max(0, round((x - left) / scale)), max(0, round((y - top) / scale)),
-                   min(width, round((right - left) / scale)), min(height, round((bottom - top) / scale)))
-            if area(box) > 0:
-                yield box, float(score)
+        return self.plate_detector.candidates(frame)
 
     def locate_plate(self, frame, vehicle, region):
         height, width = frame.shape[:2]
@@ -298,11 +278,15 @@ class AutomaticReader:
             self.handled_request = requested
             self.reset_scan(requested)
             self.started_at = frame_at
+        elif self.finished and plate and (
+            self.plate_box is None or not same_plate_region(plate, self.plate_box)
+        ):
+            self.reset_scan()
 
         if present:
             self.clear_since = None
             if (self.started_at is None and vehicle is None and plate and self.presence_box
-                    and intersection(plate, self.presence_box) < 0.30 * max(area(plate), area(self.presence_box))):
+                    and not same_plate_region(plate, self.presence_box)):
                 self.presence_count = 0
             self.presence_box = plate
             self.presence_count += 1
@@ -337,7 +321,7 @@ class AutomaticReader:
         return {**result, **(self.finished or {})}
 
     def collect(self, cv2, frame, frame_at, vehicle, plate, score):
-        if self.plate_box and intersection(plate, self.plate_box) < 0.30 * max(area(plate), area(self.plate_box)):
+        if self.plate_box and not same_plate_region(plate, self.plate_box):
             self.samples.clear()
             self.votes.clear()
             self.crop_agreements.clear()

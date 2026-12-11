@@ -2,6 +2,7 @@ import {requestJSON, setText} from "./shared.js";
 
 const byId = (id) => document.getElementById(id);
 const filter = byId("filter");
+const classFilter = byId("class-filter");
 const image = byId("image");
 const picture = byId("picture");
 const overlay = byId("overlay");
@@ -14,6 +15,7 @@ const states = {pending: "Chưa rà", correct: "Đã xác nhận đúng", fix: "
 const drafts = new Map();
 const proposals = new Map();
 let images = [];
+let classes = [];
 let visible = [];
 let index = 0;
 let busy = false;
@@ -111,9 +113,23 @@ function addProposal(item, proposal) {
 
 function render() {
   const tally = {pending: 0, correct: 0, fix: 0};
-  for (const item of images) tally[item.review]++;
+  const counts = new Map();
+  let unlabeled = 0;
+  for (const item of images) {
+    tally[item.review]++;
+    if (!item.boxes.length) unlabeled++;
+    for (const id of new Set(item.boxes.map((box) => box.class))) {
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+  }
+  classFilter.options[1].textContent = "Không có khung nhãn (" + unlabeled + ")";
+  for (const [labelIndex, label] of classes.entries()) {
+    classFilter.options[labelIndex + 2].textContent = label.name + " (" + (counts.get(label.id) ?? 0) + ")";
+  }
   setText(byId("summary"), images.length + " ảnh · " + tally.pending + " chưa rà · " +
     tally.correct + " đúng · " + tally.fix + " cần sửa");
+  filter.disabled = busy;
+  classFilter.disabled = busy;
   const item = current();
   byId("review").hidden = !item;
   byId("empty").hidden = !!item;
@@ -132,7 +148,6 @@ function render() {
   setText(byId("review-state"), states[item.review] + (item.corrected ? " · đã có bản sửa" : ""));
   byId("previous").disabled = busy || index === 0;
   byId("next").disabled = busy || index === visible.length - 1;
-  filter.disabled = busy;
   originalToggle.disabled = busy;
   originalToggle.checked = !!original;
   byId("compare").hidden = !item.corrected;
@@ -161,9 +176,15 @@ function resetView() {
 }
 
 function applyFilter() {
-  visible = images.filter((item) => filter.value === "all" ||
-    (filter.value === "issues" ? item.issues.length :
-      filter.value === "edited" ? item.corrected : item.review === filter.value));
+  visible = images.filter((item) => {
+    const matchesStatus = filter.value === "all" ||
+      (filter.value === "issues" ? item.issues.length :
+        filter.value === "edited" ? item.corrected : item.review === filter.value);
+    const matchesClass = classFilter.value === "all" ||
+      (classFilter.value === "none" ? !item.boxes.length :
+        item.boxes.some((box) => box.class === Number(classFilter.value)));
+    return matchesStatus && matchesClass;
+  });
   index = Math.max(0, Math.min(index, visible.length - 1));
   render();
 }
@@ -259,12 +280,13 @@ async function work(callback) {
     setText(feedback, error.message);
   } finally {
     busy = false;
-    filter.disabled = false;
     render();
   }
 }
 
-filter.addEventListener("change", () => { index = 0; resetView(); applyFilter(); });
+for (const control of [filter, classFilter]) {
+  control.addEventListener("change", () => { index = 0; resetView(); applyFilter(); });
+}
 byId("previous").addEventListener("click", () => move(-1));
 byId("next").addEventListener("click", () => move(1));
 byId("draw-box").addEventListener("click", () => startDrawing(-1));
@@ -297,6 +319,7 @@ byId("save-labels").addEventListener("click", () => work(async (item) => {
   const saved = await requestJSON(endpoint(item) + "/labels", {boxes: drafts.get(item.id)});
   Object.assign(item, saved);
   drafts.delete(item.id);
+  applyFilter();
   setText(feedback, "Đã lưu bản sửa nhãn.");
 }));
 byId("discard-labels").addEventListener("click", () => {
@@ -317,7 +340,11 @@ for (const button of reviewButtons) {
 try {
   const dataset = await requestJSON("/api/admin/dataset");
   images = dataset.images;
-  for (const label of dataset.classes) classInput.add(new Option(label.name, label.id));
+  classes = dataset.classes;
+  for (const label of classes) {
+    classInput.add(new Option(label.name, label.id));
+    classFilter.add(new Option(label.name, label.id));
+  }
   const initialFilter = new URLSearchParams(window.location.search).get("filter");
   if ([...filter.options].some((option) => option.value === initialFilter)) filter.value = initialFilter;
   applyFilter();

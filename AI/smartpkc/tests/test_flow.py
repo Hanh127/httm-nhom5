@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from smartpkc.__main__ import create_app
 from smartpkc.automatic import AutomaticReader, Detectors, EntryDetectors, PlateFrame, roi_box
 from smartpkc.dataset import Dataset
+from smartpkc.overview import OverviewReader
 from smartpkc.plate_text_reader import parse_lines
 from smartpkc.parking import Parking
 from smartpkc.transport import SerialBridge
@@ -194,6 +195,15 @@ class SerialFlow(unittest.TestCase):
 
 
 class CameraFlow(unittest.TestCase):
+    def test_zoom_preserves_stop_zone_coordinates(self):
+        camera = OCRCamera(2, (.2, .25, .6, .65), "", zoom=1.25)
+        frame = np.zeros((1080, 1920, 3), dtype=np.uint8)
+        frame[189, 192] = (10, 20, 30)
+        zoomed = camera.zoom_frame(frame)
+        self.assertEqual((864, 1536, 3), zoomed.shape)
+        np.testing.assert_array_equal(zoomed[0, 0], (10, 20, 30))
+        self.assertEqual((192, 81, 1344, 783), roi_box(zoomed, camera.roi))
+
     def test_stream_yields_new_frames_and_releases_its_subscription(self):
         import time
 
@@ -246,7 +256,70 @@ class CameraFlow(unittest.TestCase):
         self.assertEqual(200, int(frame[270, 480, 0]))
 
 
+class OverviewFlow(unittest.TestCase):
+    def test_vehicle_centers_are_mapped_to_parking_slots(self):
+        zones = [[(x, .20), (x + .20, .20), (x + .20, .60), (x, .60)]
+                 for x in (0, .25, .50, .75)]
+        reader = OverviewReader(None, zones, None, "cpu")
+        frame = np.zeros((101, 201, 3), dtype=np.uint8)
+        boxes = [(54, 30, 74, 52), (108, 33, 134, 51), (171, 20, 189, 55),
+                 (11, 72, 27, 89)]
+        occupied, parked = reader.locate(frame, boxes)
+        self.assertEqual([False, True, True, True], occupied)
+        self.assertEqual(boxes[:3], parked)
+
+    def test_close_crop_can_recover_a_car_missed_in_the_full_frame(self):
+        zones = [[(x, .20), (x + .20, .20), (x + .20, .60), (x, .60)]
+                 for x in (0, .25, .50, .75)]
+        reader = OverviewReader(None, zones, None, "cpu")
+        frame = np.zeros((101, 201, 3), dtype=np.uint8)
+
+        def prediction(boxes):
+            return SimpleNamespace(boxes=SimpleNamespace(xyxy=np.asarray(boxes)))
+
+        def predict(images, imgsz, **_options):
+            if imgsz == 768:
+                return [prediction([(108, 33, 134, 51), (171, 20, 189, 55)])]
+            self.assertEqual(2, len(images))
+            return [prediction([]), prediction([(4, 10, 24, 32)])]
+
+        occupied, parked = reader.detect(SimpleNamespace(predict=predict), frame, [0])
+        self.assertEqual([False, True, True, True], occupied)
+        self.assertEqual((54, 30, 74, 52), parked[-1])
+
+    def test_camera_slots_are_available_while_esp_is_disconnected(self):
+        overview = SimpleNamespace(diagnostics=lambda: {"occupied": (False, True, True, True)})
+        camera = SimpleNamespace(role="overview", overview=overview)
+        parking = Parking(":memory:", [Camera(None), camera])
+        self.addCleanup(parking.db.close)
+        state = create_app(parking).test_client().get("/api/status").get_json()
+        self.assertFalse(state["online"])
+        self.assertEqual("camera", state["slot_source"])
+        self.assertEqual(1, state["free"])
+        self.assertEqual([False, True, True, True], [slot["o"] for slot in state["slots"]])
+
+
 class AutomaticFlow(unittest.TestCase):
+    def test_finished_read_rearms_for_a_different_plate_position(self):
+        frame = np.zeros((100, 180, 3), dtype=np.uint8)
+        text = "59X312345"
+        vehicle, plate = ((25, 10, 90, 80), .9), ((45, 35, 75, 55), .95)
+        camera = SimpleNamespace(role="entry", roi=(0, 0, 1, 1), stopped=Event(),
+                                 read_crop=lambda *_: text)
+        reader = AutomaticReader(camera, None)
+        detectors = SimpleNamespace(cv2=cv2, detect=lambda *_: (vehicle, plate))
+        for stamp in (1, 1.2, 2):
+            result = reader.analyze(detectors, frame, stamp)
+        self.assertEqual("59X312345", result["plate"])
+
+        text = "62H323879"
+        vehicle, plate = ((85, 10, 155, 80), .9), ((100, 35, 130, 55), .95)
+        self.assertIsNone(reader.analyze(detectors, frame, 2.2)["plate"])
+        reader.analyze(detectors, frame, 2.4)
+        result = reader.analyze(detectors, frame, 3.2)
+        self.assertEqual("62H323879", result["plate"])
+        self.assertTrue(result["verified"])
+
     def test_entry_camera_requires_vehicle_associated_with_the_plate(self):
         frame = np.zeros((100, 180, 3), dtype=np.uint8)
         camera = SimpleNamespace(role="entry", roi=(0, 0, 1, 1), stopped=Event(),

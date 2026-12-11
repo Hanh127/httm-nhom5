@@ -1,0 +1,35 @@
+[
+  {
+    "image": "01-cong-vao.jpg",
+    "category": "entry_camera",
+    "camera_frame": [36, 71, 579, 377],
+    "objects": [
+      {"class": "xe_hoi", "xyxy": [209, 160, 312, 344]},
+      {"class": "bien_so", "xyxy": [231, 300, 298, 337], "text": "59-C2 / 731.57", "plate_number": "59C2-73157"}
+    ]
+  },
+  {
+    "image": "02-toan-canh.jpg",
+    "category": "overview_camera",
+    "camera_frame": [51, 75, 597, 380],
+    "slot_regions": [[73, 93, 189, 221], [203, 93, 319, 221], [334, 93, 450, 221], [459, 93, 575, 221]],
+    "objects": [
+      {"class": "xe", "xyxy": [53, 161, 84, 205]},
+      {"class": "xe", "xyxy": [194, 154, 244, 199]},
+      {"class": "xe", "xyxy": [351, 216, 419, 282]},
+      {"class": "xe", "xyxy": [528, 327, 574, 380]}
+    ]
+  },
+  {
+    "image": "03-chon-tep.jpg",
+    "category": "upload_interface",
+    "objects": []
+  },
+  {
+    "image": "04-ket-qua.jpg",
+    "category": "result_interface",
+    "objects": [],
+    "displayed_plate": "59C2-03157",
+    "displayed_ocr": "59-C2 031.57"
+  }
+]

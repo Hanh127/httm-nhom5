@@ -1,6 +1,7 @@
 .brand { text-decoration: none; }
 #summary { margin-top: .5rem; }
-#filter, #class { font: inherit; padding: .5rem; border: 1px solid var(--border); border-radius: .35rem; }
+.label-filters { display: flex; flex-wrap: wrap; gap: .75rem; }
+.label-filters select, #class { font: inherit; padding: .5rem; border: 1px solid var(--border); border-radius: .35rem; }
 .label-review { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 300px); gap: 1rem; }
 .label-toolbar { display: flex; gap: .5rem; justify-content: space-between; align-items: center; color: var(--muted); }
 .label-picture { position: relative; width: fit-content; max-width: 100%; margin: 1rem auto 0; }
@@ -23,6 +24,7 @@
 .label-toggle input { width: auto; }
 #issues { color: var(--warn); }
 @media (max-width: 760px) {
+  .dashboard .intro { flex-wrap: wrap; }
   .label-review { grid-template-columns: 1fr; }
   .label-toolbar button { padding-inline: .4rem; }
 }

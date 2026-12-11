@@ -16,16 +16,24 @@
   <main class="dashboard">
     <section class="intro">
       <div><h1>Rà nhãn ảnh</h1><p class="subtle" id="summary" aria-live="polite">Đang tải ảnh…</p></div>
-      <label>Hiển thị
-        <select id="filter">
-          <option value="all">Tất cả ảnh</option>
-          <option value="pending">Chưa rà</option>
-          <option value="fix">Cần sửa</option>
-          <option value="edited">Đã có bản sửa</option>
-          <option value="correct">Đã xác nhận đúng</option>
-          <option value="issues">Nhãn có cảnh báo</option>
-        </select>
-      </label>
+      <div class="label-filters">
+        <label>Trạng thái rà soát
+          <select id="filter">
+            <option value="all">Tất cả ảnh</option>
+            <option value="pending">Chưa rà</option>
+            <option value="fix">Cần sửa</option>
+            <option value="edited">Đã có bản sửa</option>
+            <option value="correct">Đã xác nhận đúng</option>
+            <option value="issues">Nhãn có cảnh báo</option>
+          </select>
+        </label>
+        <label>Lớp trong ảnh
+          <select id="class-filter">
+            <option value="all">Tất cả lớp</option>
+            <option value="none">Không có khung nhãn</option>
+          </select>
+        </label>
+      </div>
     </section>
     <section class="label-review" id="review" aria-labelledby="file-name" hidden>
       <div class="panel image-panel">

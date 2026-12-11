@@ -1,4 +1,4 @@
-import {cameraPreview, poll, recognitionText, renderAvailability, requestJSON, setText} from "./shared.js";
+import {cameraPreview, overviewText, poll, recognitionText, renderAvailability, requestJSON, setText} from "./shared.js";
 
 const names = ["Cổng vào", "Cổng ra"];
 const selector = (query) => document.querySelector(query);
@@ -110,7 +110,7 @@ function renderGates(state) {
   [...gates.children].forEach((card, lane) => {
     const gate = state?.gates[lane];
     const current = gate?.current;
-    const title = !state?.online ? "Ngoại tuyến" : !gate.ln ? "Chưa hiệu chỉnh"
+    const title = !state?.online ? "ESP32 ngoại tuyến" : !gate.ln ? "Chưa hiệu chỉnh"
       : gate.man ? "Thủ công" : gate.mv ? "Đang chuyển động" : gate.open ? "Đang mở" : "Đóng";
     setText(card.querySelector(".gate-status"), title);
     setText(card.querySelector(".gate-message"), current
@@ -155,12 +155,14 @@ function renderCameras() {
     const online = visible && cameraState.camera_online?.[lane];
     camera.hidden = !visible;
     const image = camera.querySelector("img");
-    image.alt = role === "overview" ? "Camera toàn cảnh bãi xe" : `Góc nhìn camera ${names[lane].toLowerCase()}`;
+    const name = role === "overview" ? "Camera toàn cảnh" : `Camera ${names[lane].toLowerCase()}`;
+    image.alt = name;
     cameraPreview(image, lane, online);
     const recognition = cameraState?.recognition?.[lane];
-    setText(camera.querySelector("figcaption"), !online ? "Chưa có khung hình từ camera"
-      : role === "overview" ? "Camera toàn cảnh"
-        : recognition ? recognitionText(recognition) : "Khung xanh là vùng đọc biển số");
+    const result = role === "overview" ? overviewText(cameraState?.overview)
+      : recognition ? recognitionText(recognition) : "";
+    setText(camera.querySelector("figcaption"),
+      [name, online ? "Trực tuyến" : "Chưa có ảnh", online ? result : ""].filter(Boolean).join(" · "));
   });
 }
 document.addEventListener("visibilitychange", renderCameras);

@@ -41,6 +41,7 @@ class Parking:
         self.cameras = cameras
         self.camera_roles = [getattr(camera, "role", role)
                              for camera, role in zip(cameras, ("entry", "exit"))]
+        self.overview = next((camera.overview for camera in cameras if getattr(camera, "overview", None)), None)
         self.demo = demo
         self.demo_visits = [None, None]
         self.workers = [ThreadPoolExecutor(max_workers=1) for _ in cameras]
@@ -297,12 +298,20 @@ class Parking:
                 gates, slots, free = (self.status[key] for key in ("g", "s", "free"))
             else:
                 gates, slots, free = [{}, {}], [{} for _ in range(CAPACITY)], None
+            occupied = self.overview.diagnostics()["occupied"] if self.overview else None
+            use_camera = not self.demo and occupied is not None and any(value is not None for value in occupied)
+            if use_camera:
+                slots = [{"o": value, "f": "OCCUPIED" if value else "EMPTY" if value is False else None}
+                         for value in occupied]
+                free = occupied.count(False) if None not in occupied else None
             state = {"demo": self.demo, "online": online, "free": free,
                      "slots": [
                          {"o": slot.get("o"), "e": slot.get("e"),
                           "f": "ERROR" if slot.get("w") in ("OFF", "NOSRC") else slot.get("f")}
                          for slot in slots
                      ]}
+            if use_camera:
+                state["slot_source"] = "camera"
             if admin:
                 state["camera_roles"] = self.camera_roles
                 state["gates"] = []

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -18,7 +19,12 @@
       --danger: #ef4444;
       --warning: #f59e0b;
     }
-    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
     body {
       margin: 0;
       background: radial-gradient(circle at top, #16223f, var(--bg) 60%);
@@ -26,7 +32,12 @@
       min-height: 100vh;
       padding: 20px;
     }
-    .container { max-width: 980px; margin: 0 auto; }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
     .header {
       display: flex;
       flex-wrap: wrap;
@@ -39,14 +50,26 @@
       padding: 16px 20px;
       margin-bottom: 18px;
     }
-    .title h1 { margin: 0; font-size: 20px; letter-spacing: 0.3px; }
-    .title p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+    .title h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.3px;
+    }
+
+    .title p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
     .conn-box {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
+
     .conn-box select {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -55,6 +78,7 @@
       border-radius: 8px;
       font-size: 13px;
     }
+
     .badge {
       display: inline-flex;
       align-items: center;
@@ -67,12 +91,19 @@
       color: #fca5a5;
       border: 1px solid rgba(239, 68, 68, 0.35);
     }
+
     .badge.online {
       background: rgba(16, 185, 129, 0.15);
       color: #6ee7b7;
       border-color: rgba(16, 185, 129, 0.35);
     }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
 
     .grid {
       display: grid;
@@ -80,6 +111,7 @@
       gap: 18px;
       margin-bottom: 18px;
     }
+
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -87,6 +119,7 @@
       padding: 18px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
     }
+
     .card-head {
       display: flex;
       justify-content: space-between;
@@ -95,7 +128,12 @@
       padding-bottom: 10px;
       border-bottom: 1px solid var(--border);
     }
-    .card-title { font-size: 16px; font-weight: 700; }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
     .pin-tag {
       font-size: 12px;
       padding: 3px 9px;
@@ -116,6 +154,7 @@
       padding: 14px 16px;
       margin-bottom: 16px;
     }
+
     .arm-box {
       position: relative;
       width: 120px;
@@ -123,6 +162,7 @@
       border-bottom: 3px solid #475569;
       flex-shrink: 0;
     }
+
     .pivot {
       position: absolute;
       left: 14px;
@@ -134,6 +174,7 @@
       border: 2px solid #fff;
       z-index: 2;
     }
+
     .arm {
       position: absolute;
       left: 20px;
@@ -141,19 +182,27 @@
       width: 88px;
       height: 8px;
       border-radius: 4px;
-      background: repeating-linear-gradient(
-        45deg,
-        #ef4444,
-        #ef4444 10px,
-        #f8fafc 10px,
-        #f8fafc 20px
-      );
+      background: repeating-linear-gradient(45deg,
+          #ef4444,
+          #ef4444 10px,
+          #f8fafc 10px,
+          #f8fafc 20px);
       transform-origin: left center;
       transform: rotate(0deg);
       transition: transform 0.2s ease;
     }
-    .angle-readout { text-align: right; }
-    .angle-val { font-size: 32px; font-weight: 800; line-height: 1; color: #fff; }
+
+    .angle-readout {
+      text-align: right;
+    }
+
+    .angle-val {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1;
+      color: #fff;
+    }
+
     .state-lbl {
       margin-top: 6px;
       font-size: 12px;
@@ -164,11 +213,26 @@
       background: var(--panel-2);
       color: var(--muted);
     }
-    .state-lbl.open { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
-    .state-lbl.closed { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
-    .state-lbl.custom { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
 
-    .slider-row { margin-bottom: 12px; }
+    .state-lbl.open {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
+
+    .state-lbl.closed {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .state-lbl.custom {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+    }
+
+    .slider-row {
+      margin-bottom: 12px;
+    }
+
     .slider-row label {
       display: flex;
       justify-content: space-between;
@@ -176,7 +240,12 @@
       color: var(--muted);
       margin-bottom: 6px;
     }
-    input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
 
     .step-row {
       display: flex;
@@ -184,6 +253,7 @@
       align-items: center;
       margin-bottom: 14px;
     }
+
     .step-row input[type="number"] {
       width: 78px;
       text-align: center;
@@ -201,6 +271,7 @@
       gap: 10px;
       margin-bottom: 10px;
     }
+
     button {
       border: 1px solid transparent;
       border-radius: 9px;
@@ -211,15 +282,51 @@
       color: #fff;
       transition: transform 0.08s ease;
     }
-    button:active { transform: scale(0.98); }
-    .btn-primary { background: var(--primary); }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-open { background: var(--success); }
-    .btn-close { background: var(--danger); }
-    .btn-save { background: var(--panel-2); border-color: var(--border); color: #dbeafe; }
-    .btn-save:hover { border-color: var(--primary); }
-    .btn-step { background: var(--panel-2); border-color: var(--border); padding: 8px 10px; flex: 1; }
-    .btn-reset { background: transparent; border-color: var(--border); color: var(--muted); width: 100%; margin-top: 4px; }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-open {
+      background: var(--success);
+    }
+
+    .btn-close {
+      background: var(--danger);
+    }
+
+    .btn-save {
+      background: var(--panel-2);
+      border-color: var(--border);
+      color: #dbeafe;
+    }
+
+    .btn-save:hover {
+      border-color: var(--primary);
+    }
+
+    .btn-step {
+      background: var(--panel-2);
+      border-color: var(--border);
+      padding: 8px 10px;
+      flex: 1;
+    }
+
+    .btn-reset {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--muted);
+      width: 100%;
+      margin-top: 4px;
+    }
 
     .saved-info {
       display: flex;
@@ -232,16 +339,23 @@
       padding: 8px 12px;
       margin-bottom: 12px;
     }
-    .saved-info strong { color: var(--text); }
+
+    .saved-info strong {
+      color: var(--text);
+    }
 
     /* LCD 16x2 HMI */
-    .lcd-card { margin-bottom: 18px; }
+    .lcd-card {
+      margin-bottom: 18px;
+    }
+
     .lcd-layout {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 18px;
       align-items: start;
     }
+
     .lcd-screen {
       background: linear-gradient(180deg, #1b5e20, #144918);
       border: 6px solid #1e293b;
@@ -253,6 +367,7 @@
       box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55);
       letter-spacing: 1.5px;
     }
+
     .lcd-line {
       font-size: 20px;
       font-weight: 700;
@@ -260,6 +375,7 @@
       white-space: pre;
       overflow: hidden;
     }
+
     .lcd-meta {
       display: flex;
       justify-content: space-between;
@@ -267,14 +383,20 @@
       font-size: 12px;
       color: var(--muted);
     }
-    .field-group { margin-bottom: 10px; }
+
+    .field-group {
+      margin-bottom: 10px;
+    }
+
     .field-group label {
       display: block;
       font-size: 12px;
       color: var(--muted);
       margin-bottom: 4px;
     }
-    .field-group input, .field-group select {
+
+    .field-group input,
+    .field-group select {
       width: 100%;
       padding: 8px 10px;
       border-radius: 8px;
@@ -283,17 +405,20 @@
       color: var(--text);
       font-size: 13px;
     }
+
     .inline-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
+
     .slot-toggles {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 8px;
       margin-bottom: 10px;
     }
+
     .slot-btn {
       display: flex;
       flex-direction: column;
@@ -308,11 +433,25 @@
       color: #6ee7b7;
       cursor: pointer;
     }
+
     .slot-btn.occupied {
       background: rgba(239, 68, 68, 0.16);
       color: #fca5a5;
       border-color: rgba(239, 68, 68, 0.45);
     }
+
+    .slot-btn.warning {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .slot-btn.off {
+      background: rgba(100, 116, 139, 0.16);
+      color: #94a3b8;
+      border-color: rgba(100, 116, 139, 0.45);
+    }
+
     .led-dot {
       width: 16px;
       height: 16px;
@@ -321,9 +460,103 @@
       box-shadow: 0 0 10px #22c55e, 0 0 18px rgba(34, 197, 94, 0.7);
       border: 2px solid rgba(255, 255, 255, 0.75);
     }
+
     .slot-btn.occupied .led-dot {
       background: #ef4444;
       box-shadow: 0 0 10px #ef4444, 0 0 18px rgba(239, 68, 68, 0.7);
+    }
+
+    .slot-btn.warning .led-dot {
+      background: #f59e0b;
+      box-shadow: 0 0 10px #f59e0b, 0 0 18px rgba(245, 158, 11, 0.7);
+    }
+
+    .slot-btn.off .led-dot {
+      background: #334155;
+      box-shadow: none;
+    }
+
+    .ai-card {
+      margin-bottom: 18px;
+    }
+
+    .ai-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 760px) {
+      .ai-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ai-preview-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .ai-preview-box img {
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      display: none;
+    }
+
+    .ai-placeholder {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .ai-result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .ai-stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .ai-stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .ai-stat-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: #6ee7b7;
+    }
+
+    .chk-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .chk-row input {
+      width: auto;
     }
 
     .log-card {
@@ -332,6 +565,7 @@
       border-radius: 14px;
       padding: 14px 18px;
     }
+
     .log-head {
       display: flex;
       justify-content: space-between;
@@ -340,6 +574,7 @@
       font-size: 13px;
       color: var(--muted);
     }
+
     .log-box {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -352,6 +587,7 @@
       line-height: 1.5;
       color: #cbd5e1;
     }
+
     .toast {
       position: fixed;
       right: 20px;
@@ -366,14 +602,21 @@
       pointer-events: none;
       transition: opacity 0.2s ease;
     }
-    .toast.show { opacity: 1; }
 
-    .cam-section { margin-bottom: 18px; }
+    .toast.show {
+      opacity: 1;
+    }
+
+    .cam-section {
+      margin-bottom: 18px;
+    }
+
     .cam-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
       gap: 18px;
     }
+
     .cam-frame {
       position: relative;
       width: 100%;
@@ -387,6 +630,7 @@
       justify-content: center;
       margin-bottom: 12px;
     }
+
     .cam-frame video,
     .cam-frame img {
       width: 100%;
@@ -394,18 +638,21 @@
       object-fit: cover;
       display: none;
     }
+
     .cam-placeholder {
       color: var(--muted);
       font-size: 13px;
       text-align: center;
       padding: 12px;
     }
+
     .cam-controls {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-bottom: 10px;
     }
+
     .cam-btn-row {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
@@ -413,6 +660,7 @@
     }
   </style>
 </head>
+
 <body>
   <div class="container">
     <div class="header">
@@ -426,7 +674,8 @@
           <option value="9600">9600 baud</option>
         </select>
         <button id="btnConnect" class="btn-primary" onclick="toggleUart()">Kết nối UART (COM)</button>
-        <span id="connBadge" class="badge"><span class="dot"></span><span id="connText">Chưa kết nối (Demo)</span></span>
+        <span id="connBadge" class="badge"><span class="dot"></span><span id="connText">Chưa kết nối
+            (Demo)</span></span>
       </div>
     </div>
 
@@ -440,8 +689,8 @@
       <div class="lcd-layout">
         <div>
           <div class="lcd-screen">
-            <div class="lcd-line" id="lcdPreviewL1">CON CHO: 4/4    </div>
-            <div class="lcd-line" id="lcdPreviewL2">CONG: VAO       </div>
+            <div class="lcd-line" id="lcdPreviewL1">CON CHO: 4/4 </div>
+            <div class="lcd-line" id="lcdPreviewL2">CONG: VAO </div>
           </div>
           <div class="lcd-meta">
             <span id="lcdScreenInfo">Đang hiển thị: Màn 1/3</span>
@@ -486,16 +735,17 @@
             <input id="lcdPlateInput" type="text" maxlength="12" value="61A-123.45" placeholder="61A-123.45" />
           </div>
           <div class="field-group">
-            <label id="ledSummaryLabel">LED RGB 4 Ô Đỗ (Xanh: Còn chỗ | Đỏ: Hết chỗ) — Còn 4/4</label>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+              <label id="ledSummaryLabel" style="margin-bottom:0;">LED RGB 4 Ô Đỗ (Xanh / Đỏ / Vàng / Tắt) — Còn
+                4/4</label>
+              <button type="button" id="btnSensorAuto" class="btn-save" style="padding:4px 10px; font-size:11px;"
+                onclick="toggleSensorAuto()">HC-SR04: TẮT</button>
+            </div>
             <div class="slot-toggles" id="slotToggles"></div>
           </div>
           <button class="btn-open" style="width: 100%;" onclick="sendLcdData()">Cập nhật dữ liệu 3 màn LCD</button>
         </div>
       </div>
-    </div>
-
-    <div class="cam-section">
-      <div class="cam-grid" id="camGrid"></div>
     </div>
 
     <div class="log-card">
@@ -675,7 +925,13 @@
         lcdState.vtype = data.lcd.vtype || "O TO";
         lcdState.plate = data.lcd.plate || "";
         if (Array.isArray(data.lcd.slots) && data.lcd.slots.length === 4) {
-          lcdState.slots = data.lcd.slots.map((v) => (v ? 1 : 0));
+          lcdState.slots = data.lcd.slots.map((v) => {
+            const n = parseInt(v, 10);
+            return (!isNaN(n) && n >= 0 && n <= 3) ? n : 0;
+          });
+        }
+        if (typeof data.sensorAuto === "boolean") {
+          lcdState.sensorAuto = data.sensorAuto;
         }
         syncLcdInputs();
         renderLcdPreview();
@@ -761,7 +1017,7 @@
               appendLog("RX", line);
               try {
                 applyServerData(JSON.parse(line));
-              } catch (_) {}
+              } catch (_) { }
             }
           }
         } catch (err) {
@@ -821,7 +1077,7 @@
         if (reader) await reader.cancel();
         if (writer) { writer.releaseLock(); writer = null; }
         if (serialPort) { await serialPort.close(); serialPort = null; }
-      } catch (_) {}
+      } catch (_) { }
       setConnectionStatus(false);
       appendLog("SYS", "Đã ngắt kết nối UART.");
       showToast("Đã ngắt kết nối UART");
@@ -836,6 +1092,7 @@
       vtype: "O TO",
       plate: "61A-123.45",
       slots: [0, 0, 0, 0],
+      sensorAuto: false,
       screenIdx: 0,
     };
 
@@ -844,28 +1101,48 @@
     }
 
     const LED_PINS = [11, 12, 13, 14];
+    const SLOT_META = [
+      { cls: "", label: "XANH • Còn chỗ (0)", ch: "0" },
+      { cls: "occupied", label: "ĐỎ • Có xe (x)", ch: "x" },
+      { cls: "warning", label: "VÀNG • Cảnh báo (!)", ch: "!" },
+      { cls: "off", label: "TẮT • Offline (-)", ch: "-" },
+    ];
 
     function renderSlotToggles() {
       const emptyCnt = lcdState.slots.filter((v) => v === 0).length;
       document.getElementById("ledSummaryLabel").textContent =
-        `LED RGB 4 Ô Đỗ (Xanh: Còn chỗ | Đỏ: Hết chỗ) — Còn ${emptyCnt}/4`;
+        `LED RGB 4 Ô Đỗ (Xanh / Đỏ / Vàng / Tắt) — Còn ${emptyCnt}/4`;
+      const btnSensor = document.getElementById("btnSensorAuto");
+      if (btnSensor) {
+        btnSensor.textContent = lcdState.sensorAuto ? "HC-SR04: BẬT" : "HC-SR04: TẮT";
+        btnSensor.style.borderColor = lcdState.sensorAuto ? "#10b981" : "";
+        btnSensor.style.color = lcdState.sensorAuto ? "#6ee7b7" : "";
+      }
       const box = document.getElementById("slotToggles");
-      box.innerHTML = lcdState.slots.map((occ, idx) => `
-        <button type="button" class="slot-btn ${occ ? "occupied" : ""}" onclick="toggleSlot(${idx})">
-          <span class="led-dot"></span>
-          <span>Ô ${idx + 1} (GPIO ${LED_PINS[idx]})</span>
-          <span>${occ ? "ĐỎ • Hết chỗ (x)" : "XANH • Còn chỗ (0)"}</span>
-        </button>
-      `).join("");
+      box.innerHTML = lcdState.slots.map((st, idx) => {
+        const meta = SLOT_META[st] || SLOT_META[0];
+        return `
+          <button type="button" class="slot-btn ${meta.cls}" onclick="toggleSlot(${idx})">
+            <span class="led-dot"></span>
+            <span>Ô ${idx + 1} (GPIO ${LED_PINS[idx]})</span>
+            <span>${meta.label}</span>
+          </button>
+        `;
+      }).join("");
     }
 
     async function toggleSlot(idx) {
-      lcdState.slots[idx] = lcdState.slots[idx] ? 0 : 1;
+      lcdState.slots[idx] = (lcdState.slots[idx] + 1) % 4;
       renderSlotToggles();
       renderLcdPreview();
-      if (isConnected) {
-        await sendUartJson({ cmd: "slots", slots: lcdState.slots });
-      }
+      await sendUartJson({ cmd: "led", slot: idx, state: lcdState.slots[idx] });
+    }
+
+    async function toggleSensorAuto() {
+      lcdState.sensorAuto = !lcdState.sensorAuto;
+      renderSlotToggles();
+      await sendUartJson({ cmd: "sensor_mode", enabled: lcdState.sensorAuto });
+      showToast(lcdState.sensorAuto ? "Đã bật tự đọc HC-SR04" : "Đã tắt tự đọc HC-SR04");
     }
 
     function syncLcdInputs() {
@@ -900,7 +1177,7 @@
           l2 = `BS: ${lcdState.plate}`;
         } else {
           l1 = `CHO TRONG: ${emptyCnt}/4`;
-          l2 = `1:${lcdState.slots[0] ? "x" : "0"} 2:${lcdState.slots[1] ? "x" : "0"} 3:${lcdState.slots[2] ? "x" : "0"} 4:${lcdState.slots[3] ? "x" : "0"}`;
+          l2 = [0, 1, 2, 3].map((i) => `${i + 1}:${(SLOT_META[lcdState.slots[i]] || SLOT_META[0]).ch}`).join(" ");
         }
       }
       document.getElementById("lcdPreviewL1").textContent = pad16(l1);
@@ -960,172 +1237,352 @@
       }, 3000);
     }
 
+    // ===================== TÍCH HỢP NHẬN DIỆN AI 2 CAMERA (yolo11n-entry.pt + EasyOCR) =====================
+    const aiCamOpen = { 1: false, 2: false };
+    let lastAiResult = null;
+    let lastSyncedPlate = "";
+
+    function showAiImage(camId, src) {
+      const img = document.getElementById(`aiPreviewImg${camId}`);
+      const ph = document.getElementById(`aiPlaceholder${camId}`);
+      img.src = src;
+      img.style.display = "block";
+      ph.style.display = "none";
+    }
+
+    function clearAiImage(camId, text) {
+      const img = document.getElementById(`aiPreviewImg${camId}`);
+      const ph = document.getElementById(`aiPlaceholder${camId}`);
+      img.removeAttribute("src");
+      img.style.display = "none";
+      ph.textContent = text;
+      ph.style.display = "block";
+    }
+
+    function onAiCamSelectChange(camId, fromUser = false) {
+      const sel = document.getElementById(`aiCamSelect${camId}`);
+      if (fromUser) sel.dataset.userPicked = "1";
+      const inp = document.getElementById(`aiCamSource${camId}`);
+      if (sel.value === "__custom__") {
+        inp.style.display = "block";
+        inp.focus();
+      } else {
+        inp.style.display = "none";
+        inp.value = sel.value;
+      }
+    }
+
+    async function loadAiCameras(autoConnect = true) {
+      const devEl = document.getElementById("aiCamDeviceNames");
+      const tag = document.getElementById("aiStatusTag");
+      try {
+        const res = await fetch(
+          autoConnect ? "/api/ai/cameras/auto_connect" : "/api/ai/cameras",
+          autoConnect ? { method: "POST" } : undefined
+        );
+        const data = await res.json();
+        const cams = data.cameras || [];
+        const names = data.device_names || [];
+        const conn = data.connected || {};
+        const makeOpts = () => {
+          const opts = cams.map((c) => `<option value="${c.index}">${c.label}</option>`);
+          if (cams.length === 0) {
+            opts.push(`<option value="0">Không thấy camera USB (thử index 0)</option>`);
+          }
+          opts.push(`<option value="__custom__">Nhập URL RTSP / tùy chỉnh...</option>`);
+          return opts.join("");
+        };
+        const html = makeOpts();
+        for (const camId of [1, 2]) {
+          const sel = document.getElementById(`aiCamSelect${camId}`);
+          const info = conn[String(camId)];
+          const prevVal = (info && info.source) ? info.source : document.getElementById(`aiCamSource${camId}`).value;
+          const hadUserChoice = aiCamOpen[camId] || sel.dataset.userPicked === "1" || Boolean(info && info.source);
+          sel.innerHTML = html;
+          if (hadUserChoice && [...sel.options].some((o) => o.value === prevVal)) {
+            sel.value = prevVal;
+          } else if (cams.length >= camId) {
+            sel.selectedIndex = camId - 1;
+          } else if (cams.length >= 1) {
+            sel.selectedIndex = 0;
+          }
+          onAiCamSelectChange(camId);
+
+          if (info && info.open && !aiCamOpen[camId]) {
+            aiCamOpen[camId] = true;
+            document.getElementById(`btnCamToggle${camId}`).textContent = `Tắt Cam ${camId}`;
+            document.getElementById(`chkLiveAi${camId}`).checked = !!info.live_ai;
+            showAiImage(camId, `/api/ai/camera/${camId}/stream?t=${Date.now()}`);
+          } else if (info && !info.open && aiCamOpen[camId]) {
+            aiCamOpen[camId] = false;
+            document.getElementById(`btnCamToggle${camId}`).textContent = `Bật Cam ${camId}`;
+            clearAiImage(camId, `Chưa bật Camera ${camId}`);
+          }
+        }
+        devEl.textContent = names.length
+          ? `Thiết bị camera trên máy (${names.length}): ${names.join(" • ")}`
+          : "Thiết bị camera trên máy: Không tìm thấy thiết bị Camera nào đang cắm.";
+        if (aiCamOpen[1] || aiCamOpen[2]) {
+          tag.textContent = "Đã tự động kết nối camera";
+        } else {
+          tag.textContent = "Sẵn sàng";
+        }
+      } catch (err) {
+        devEl.textContent = "Không tải được danh sách camera từ server.";
+      }
+    }
+
+    // Tự động dò và kết nối nếu có cam USB mới cắm vào khi một trong 2 ô đang trống
+    setInterval(() => {
+      if (!aiCamOpen[1] || !aiCamOpen[2]) {
+        loadAiCameras(true);
+      }
+    }, 5000);
+
+    async function toggleAiCamera(camId) {
+      const tag = document.getElementById("aiStatusTag");
+      const btn = document.getElementById(`btnCamToggle${camId}`);
+      if (aiCamOpen[camId]) {
+        await fetch(`/api/ai/camera/${camId}/close`, { method: "POST" });
+        aiCamOpen[camId] = false;
+        btn.textContent = `Bật Cam ${camId}`;
+        clearAiImage(camId, `Đã tắt Camera ${camId}`);
+        tag.textContent = `Đã tắt Camera ${camId}`;
+        return;
+      }
+      const source = document.getElementById(`aiCamSource${camId}`).value.trim() || "0";
+      const liveAi = document.getElementById(`chkLiveAi${camId}`).checked;
+      tag.textContent = `Đang mở Cam ${camId}...`;
+      try {
+        const res = await fetch(`/api/ai/camera/${camId}/open`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ source, live_ai: liveAi }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `Không mở được Cam ${camId}`);
+        aiCamOpen[camId] = true;
+        btn.textContent = `Tắt Cam ${camId}`;
+        tag.textContent = `Cam ${camId} (#${source}) đang chạy${liveAi ? " + AI Live" : ""}`;
+        showAiImage(camId, `/api/ai/camera/${camId}/stream?t=${Date.now()}`);
+      } catch (err) {
+        tag.textContent = `Lỗi Cam ${camId}`;
+        appendLog("ERR", `Cam ${camId}: ${err.message}`);
+        showToast(err.message);
+      }
+    }
+
+    async function toggleLiveAi(camId, enabled) {
+      if (!aiCamOpen[camId]) return;
+      await fetch(`/api/ai/camera/${camId}/live_ai`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled }),
+      });
+      showToast(`Cam ${camId}: ${enabled ? "Bật" : "Tắt"} nhận diện AI trực tiếp`);
+    }
+
+    async function updateAiResultUI(data, fromLive = false) {
+      if (!data) return;
+      lastAiResult = data;
+      document.getElementById("aiResType").textContent = data.vehicle_label || "--";
+      document.getElementById("aiResPlate").textContent = data.plate_number || (data.vehicle_type ? "Đang đọc biển..." : "--");
+      document.getElementById("aiResRaw").textContent = data.plate_raw || "--";
+      document.getElementById("aiResConf").textContent =
+        `Xe ${((data.vehicle_conf || 0) * 100).toFixed(0)}% | Biển ${((data.plate_conf || 0) * 100).toFixed(0)}%`;
+
+      const tag = document.getElementById("aiStatusTag");
+      if (data.plate_number) {
+        tag.textContent = `Đã đọc: ${data.plate_number}`;
+      } else if (data.vehicle_type) {
+        tag.textContent = `Phát hiện: ${data.vehicle_label}`;
+      } else if (!fromLive) {
+        tag.textContent = "Không thấy xe/biển số";
+      }
+
+      if (data.plate_number && data.plate_number !== lastSyncedPlate) {
+        lastSyncedPlate = data.plate_number;
+        if (document.getElementById("chkAiSyncLcd").checked) {
+          await applyLastAiToEsp32();
+        }
+        if (document.getElementById("chkAiOpenGate").checked) {
+          await servoAction("in", "open");
+        }
+      }
+    }
+
+    async function recognizeFromCamera(camId) {
+      if (!aiCamOpen[camId]) {
+        showToast(`Hãy bấm Bật Cam ${camId} trước`);
+        return;
+      }
+      const tag = document.getElementById("aiStatusTag");
+      tag.textContent = `Đang nhận diện Cam ${camId}...`;
+      try {
+        const res = await fetch(`/api/ai/camera/${camId}/recognize`, { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Lỗi xử lý AI");
+        await updateAiResultUI(data, false);
+      } catch (err) {
+        tag.textContent = "Lỗi AI";
+        showToast(err.message);
+      }
+    }
+
+    function recognizeUploadedFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const tag = document.getElementById("aiStatusTag");
+      tag.textContent = "Đang nhận diện ảnh...";
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await fetch("/api/ai/recognize/image", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image_base64: reader.result }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || "Lỗi xử lý AI");
+          if (data.image_base64) showAiImage(1, data.image_base64);
+          await updateAiResultUI(data, false);
+        } catch (err) {
+          tag.textContent = "Lỗi AI";
+          showToast(err.message);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    let lastOverviewSlotsKey = "";
+
+    async function updateOverviewResultUI(data) {
+      if (!data || !Array.isArray(data.slots)) return;
+      const occ = data.occupied_count ?? data.slots.filter((v) => v === 1).length;
+      const empty = data.empty_count ?? (4 - occ);
+      document.getElementById("aiResParked").textContent = `${occ} / 4`;
+      document.getElementById("aiResEmpty").textContent = `${empty} / 4`;
+
+      const key = data.slots.join(",");
+      if (key !== lastOverviewSlotsKey) {
+        lastOverviewSlotsKey = key;
+        lcdState.slots = data.slots.map((v) => (v ? 1 : 0));
+        renderSlotToggles();
+        renderLcdPreview();
+        if (document.getElementById("chkAiSyncLcd").checked && isConnected) {
+          await sendLcdData();
+        }
+      }
+    }
+
+    // Vẽ lại 4 vùng ô đỗ trực tiếp trên ảnh Camera 2
+    let roiCalibActive = false;
+    let roiCalibList = [];
+    let roiDragStart = null;
+
+    function startRoiCalibration() {
+      const img = document.getElementById("aiPreviewImg2");
+      if (!img.src) {
+        showToast("Hãy bật Camera 2 trước khi vẽ 4 ô đỗ");
+        return;
+      }
+      roiCalibActive = true;
+      roiCalibList = [];
+      img.style.cursor = "crosshair";
+      document.getElementById("btnCalibRoi").textContent = "Đang vẽ Ô 1/4...";
+      showToast("Kéo chuột trên Camera 2 để khoanh Ô 1 -> Ô 4");
+    }
+
+    (function bindRoiDraw() {
+      const img = document.getElementById("aiPreviewImg2");
+      const box = document.getElementById("roiDrawBox");
+      if (!img || !box) return;
+      img.addEventListener("mousedown", (e) => {
+        if (!roiCalibActive) return;
+        const rect = img.getBoundingClientRect();
+        roiDragStart = { x: e.clientX - rect.left, y: e.clientY - rect.top, rect };
+        box.style.display = "block";
+        box.style.left = `${img.offsetLeft + roiDragStart.x}px`;
+        box.style.top = `${img.offsetTop + roiDragStart.y}px`;
+        box.style.width = "0px";
+        box.style.height = "0px";
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!roiCalibActive || !roiDragStart) return;
+        const r = roiDragStart.rect;
+        const curX = Math.max(0, Math.min(r.width, e.clientX - r.left));
+        const curY = Math.max(0, Math.min(r.height, e.clientY - r.top));
+        const x = Math.min(roiDragStart.x, curX);
+        const y = Math.min(roiDragStart.y, curY);
+        const w = Math.abs(curX - roiDragStart.x);
+        const h = Math.abs(curY - roiDragStart.y);
+        box.style.left = `${img.offsetLeft + x}px`;
+        box.style.top = `${img.offsetTop + y}px`;
+        box.style.width = `${w}px`;
+        box.style.height = `${h}px`;
+      });
+      window.addEventListener("mouseup", async (e) => {
+        if (!roiCalibActive || !roiDragStart) return;
+        const r = roiDragStart.rect;
+        const curX = Math.max(0, Math.min(r.width, e.clientX - r.left));
+        const curY = Math.max(0, Math.min(r.height, e.clientY - r.top));
+        const x = Math.min(roiDragStart.x, curX) / r.width;
+        const y = Math.min(roiDragStart.y, curY) / r.height;
+        const w = Math.abs(curX - roiDragStart.x) / r.width;
+        const h = Math.abs(curY - roiDragStart.y) / r.height;
+        roiDragStart = null;
+        box.style.display = "none";
+        if (w < 0.03 || h < 0.03) return;
+        roiCalibList.push([x, y, w, h]);
+        if (roiCalibList.length < 4) {
+          document.getElementById("btnCalibRoi").textContent = `Đang vẽ Ô ${roiCalibList.length + 1}/4...`;
+        } else {
+          roiCalibActive = false;
+          img.style.cursor = "";
+          document.getElementById("btnCalibRoi").textContent = "Vẽ lại 4 ô đỗ";
+          await fetch("/api/ai/slots_roi", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ rois: roiCalibList }),
+          });
+          showToast("Đã lưu vùng 4 ô đỗ mới!");
+        }
+      });
+    })();
+
+    setInterval(async () => {
+      for (const camId of [1, 2]) {
+        if (aiCamOpen[camId] && document.getElementById(`chkLiveAi${camId}`).checked) {
+          try {
+            const res = await fetch(`/api/ai/camera/${camId}/latest`);
+            if (res.ok) {
+              const data = await res.json();
+              if (data.updated_at) {
+                if (camId === 2) await updateOverviewResultUI(data);
+                else await updateAiResultUI(data, true);
+              }
+            }
+          } catch (_) { }
+        }
+      }
+    }, 700);
+
+    async function applyLastAiToEsp32() {
+      if (!lastAiResult) {
+        showToast("Chưa có kết quả AI để đẩy lên ESP32");
+        return;
+      }
+      const vtype = lastAiResult.vehicle_type === "xe_tai" ? "TAI" : "O TO";
+      const plate = lastAiResult.plate_number || lastAiResult.plate_raw || "UNKNOWN";
+      document.getElementById("lcdVTypeSelect").value = vtype;
+      document.getElementById("lcdPlateInput").value = plate.slice(0, 12);
+      await sendLcdData();
+    }
+
     renderCards();
     initLcdUi();
-
-    // ===================== KHUNG CAMERA (WEBCAM USB / STREAM URL) =====================
-    const camConfigs = [
-      {
-        id: 0,
-        title: "Camera 1 - Cổng Vào",
-        tag: "Nhận diện biển số",
-        defaultUrl: "http://127.0.0.1:8000/api/admin/cameras/0/stream",
-      },
-      {
-        id: 1,
-        title: "Camera 2 - Toàn Cảnh",
-        tag: "Giám sát bãi xe",
-        defaultUrl: "http://127.0.0.1:8000/api/admin/cameras/1/stream",
-      },
-    ];
-    const camStreams = {};
-
-    function renderCamCards() {
-      const grid = document.getElementById("camGrid");
-      grid.innerHTML = camConfigs.map(c => `
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">${c.title}</div>
-            <span class="pin-tag" id="camStatus-${c.id}">${c.tag}</span>
-          </div>
-          <div class="cam-frame">
-            <video id="camVideo-${c.id}" autoplay playsinline muted></video>
-            <img id="camImg-${c.id}" alt="${c.title}" />
-            <div class="cam-placeholder" id="camEmpty-${c.id}">Chưa bật camera. Chọn Webcam USB hoặc Stream URL rồi bấm "Bật Camera".</div>
-          </div>
-          <div class="cam-controls">
-            <div class="field-group" style="margin-bottom:0">
-              <label>Nguồn hiển thị</label>
-              <select id="camMode-${c.id}" onchange="toggleCamSourceInput(${c.id})">
-                <option value="webcam" selected>Webcam USB (Trình duyệt)</option>
-                <option value="stream">Stream URL (SmartPKC / MJPEG)</option>
-              </select>
-            </div>
-            <div class="field-group" style="margin-bottom:0" id="camDeviceWrap-${c.id}">
-              <label>Thiết bị Webcam</label>
-              <select id="camDevice-${c.id}">
-                <option value="">Mặc định</option>
-              </select>
-            </div>
-            <div class="field-group" style="margin-bottom:0;display:none" id="camUrlWrap-${c.id}">
-              <label>URL Stream</label>
-              <input id="camUrl-${c.id}" type="text" value="${c.defaultUrl}" />
-            </div>
-          </div>
-          <div class="cam-btn-row">
-            <button class="btn-open" onclick="startCamera(${c.id})">Bật Camera</button>
-            <button class="btn-close" onclick="stopCamera(${c.id})">Tắt Camera</button>
-            <button class="btn-save" onclick="refreshCameraDevices()">Quét Cam</button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function toggleCamSourceInput(id) {
-      const mode = document.getElementById(`camMode-${id}`).value;
-      document.getElementById(`camDeviceWrap-${id}`).style.display = mode === "webcam" ? "block" : "none";
-      document.getElementById(`camUrlWrap-${id}`).style.display = mode === "stream" ? "block" : "none";
-    }
-
-    async function refreshCameraDevices() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
-      try {
-        // Xin quyền nhẹ nếu chưa có label thiết bị
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        const cams = devices.filter(d => d.kind === "videoinput");
-        camConfigs.forEach((c, idx) => {
-          const sel = document.getElementById(`camDevice-${c.id}`);
-          const prev = sel.value;
-          sel.innerHTML = `<option value="">Mặc định</option>` + cams.map((cam, i) =>
-            `<option value="${cam.deviceId}">${cam.label || `Camera USB #${i + 1}`}</option>`
-          ).join("");
-          if (prev) sel.value = prev;
-          else if (cams[idx]) sel.value = cams[idx].deviceId;
-        });
-      } catch (err) {
-        appendLog("ERR", `Không quét được camera: ${err.message}`);
-      }
-    }
-
-    async function startCamera(id) {
-      stopCamera(id, true);
-      const mode = document.getElementById(`camMode-${id}`).value;
-      const videoEl = document.getElementById(`camVideo-${id}`);
-      const imgEl = document.getElementById(`camImg-${id}`);
-      const emptyEl = document.getElementById(`camEmpty-${id}`);
-      const statusEl = document.getElementById(`camStatus-${id}`);
-
-      if (mode === "webcam") {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          showToast("Trình duyệt không hỗ trợ Webcam (cần localhost hoặc HTTPS)");
-          return;
-        }
-        const deviceId = document.getElementById(`camDevice-${id}`).value;
-        try {
-          const constraints = {
-            video: deviceId ? { deviceId: { exact: deviceId } } : true,
-            audio: false,
-          };
-          const stream = await navigator.mediaDevices.getUserMedia(constraints);
-          camStreams[id] = stream;
-          videoEl.srcObject = stream;
-          videoEl.style.display = "block";
-          imgEl.style.display = "none";
-          emptyEl.style.display = "none";
-          statusEl.textContent = "Đang phát (Webcam)";
-          refreshCameraDevices();
-        } catch (err) {
-          emptyEl.style.display = "block";
-          emptyEl.textContent = `Không mở được Webcam: ${err.message}`;
-          statusEl.textContent = "Lỗi Webcam";
-          appendLog("ERR", `Camera ${id + 1}: ${err.message}`);
-        }
-      } else {
-        const url = document.getElementById(`camUrl-${id}`).value.trim();
-        if (!url) {
-          showToast("Vui lòng nhập URL Stream");
-          return;
-        }
-        imgEl.onload = () => {
-          imgEl.style.display = "block";
-          videoEl.style.display = "none";
-          emptyEl.style.display = "none";
-          statusEl.textContent = "Đang phát (Stream)";
-        };
-        imgEl.onerror = () => {
-          imgEl.style.display = "none";
-          emptyEl.style.display = "block";
-          emptyEl.textContent = "Không tải được luồng Stream. Kiểm tra server hoặc URL.";
-          statusEl.textContent = "Mất kết nối Stream";
-        };
-        imgEl.src = url;
-      }
-    }
-
-    function stopCamera(id, silent = false) {
-      const videoEl = document.getElementById(`camVideo-${id}`);
-      const imgEl = document.getElementById(`camImg-${id}`);
-      const emptyEl = document.getElementById(`camEmpty-${id}`);
-      const statusEl = document.getElementById(`camStatus-${id}`);
-
-      if (camStreams[id]) {
-        camStreams[id].getTracks().forEach(t => t.stop());
-        delete camStreams[id];
-      }
-      videoEl.srcObject = null;
-      videoEl.style.display = "none";
-      imgEl.removeAttribute("src");
-      imgEl.style.display = "none";
-      emptyEl.style.display = "block";
-      emptyEl.textContent = 'Chưa bật camera. Chọn Webcam USB hoặc Stream URL rồi bấm "Bật Camera".';
-      if (!silent) {
-        statusEl.textContent = camConfigs[id].tag;
-      }
-    }
-
-    renderCamCards();
-    refreshCameraDevices();
     appendLog("SYS", "HMI sẵn sàng. Nhấn \"Kết nối UART (COM)\" để kết nối ESP32-S3.");
   </script>
 </body>
+
 </html>
