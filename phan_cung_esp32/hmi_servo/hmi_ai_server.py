@@ -19,19 +19,20 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 from ultralytics import YOLO
 
-HMI_DIR = Path(__file__).resolve().parent
-REPO_ROOT = HMI_DIR.parent.parent
-AI_DIR = REPO_ROOT / "nhan_dien_ai"
-for source_dir in (AI_DIR, REPO_ROOT / "smartpkc" / "src"):
+SERVER_DIR = Path(__file__).resolve().parent
+REPO_ROOT = SERVER_DIR.parent.parent
+AI_DIR = REPO_ROOT / "AI"
+MODEL_DIR = AI_DIR / "smartpkc" / "data" / "models"
+for source_dir in (AI_DIR / "nhan_dien_ai", AI_DIR / "smartpkc" / "src"):
     if str(source_dir) not in sys.path:
         sys.path.insert(0, str(source_dir))
 
 from nhan_dien_bien_so import SmartParkingALPR, DetectionResult, draw_annotations  # noqa: E402
 from smartpkc.plate_detection import PlateDetector  # noqa: E402
 
-ENTRY_MODEL_PATH = REPO_ROOT / "smartpkc" / "data" / "models" / "yolo11n-entry.pt"
-PLATE_MODEL_PATH = REPO_ROOT / "smartpkc" / "data" / "models" / "plate-yolov9t.onnx"
-SLOTS_ROI_FILE = HMI_DIR / "slots_roi.json"
+ENTRY_MODEL_PATH = MODEL_DIR / "yolo11n-entry.pt"
+PLATE_MODEL_PATH = MODEL_DIR / "plate-yolov9t.onnx"
+SLOTS_ROI_FILE = SERVER_DIR / "slots_roi.json"
 
 DEFAULT_SLOTS_ROI: list[list[float]] = [
     [0.04, 0.06, 0.21, 0.42],
@@ -93,9 +94,9 @@ def get_ai_models() -> tuple[Optional[YOLO], SmartParkingALPR]:
         if _entry_model is None and ENTRY_MODEL_PATH.exists():
             _entry_model = YOLO(str(ENTRY_MODEL_PATH))
         if _alpr_helper is None:
-            fallback_yolo = REPO_ROOT / "smartpkc" / "data" / "models" / "yolo11n.pt"
+            fallback_yolo = MODEL_DIR / "yolo11n.pt"
             if not fallback_yolo.exists():
-                fallback_yolo = REPO_ROOT / "yolov8n.pt"
+                fallback_yolo = AI_DIR / "yolov8n.pt"
             _alpr_helper = SmartParkingALPR(
                 vehicle_model_path=str(fallback_yolo),
                 plate_model_path=None,
@@ -366,6 +367,19 @@ def _camera_worker(slot: CameraSlot) -> None:
         time.sleep(0.005)
 
 
+def update_camera_overview(slot: CameraSlot, overview: dict[str, Any]) -> dict[str, Any]:
+    result = {
+        "slots": overview["slots"],
+        "empty_count": overview["empty_count"],
+        "occupied_count": overview["occupied_count"],
+        "total_vehicles": overview["total_vehicles"],
+        "updated_at": time.time(),
+    }
+    slot.last_overview = overview
+    slot.latest_result = result
+    return result
+
+
 def _ai_worker(slot: CameraSlot) -> None:
     """Run YOLO + EasyOCR (Cam 1, 10s cooldown after recognizing plate+vehicle) or 4-slot Overview (Cam 2)."""
     cooldown_until = 0.0
@@ -386,14 +400,7 @@ def _ai_worker(slot: CameraSlot) -> None:
             if slot.cam_id == 2:
                 ov = analyze_overview_frame(frame)
                 with slot.lock:
-                    slot.last_overview = ov
-                    slot.latest_result = {
-                        "slots": ov["slots"],
-                        "empty_count": ov["empty_count"],
-                        "occupied_count": ov["occupied_count"],
-                        "total_vehicles": ov["total_vehicles"],
-                        "updated_at": time.time(),
-                    }
+                    update_camera_overview(slot, ov)
             else:
                 det, _ = recognize_frame(frame, run_ocr=True)
                 with slot.lock:
@@ -475,7 +482,7 @@ def set_slots_roi(body: SlotsRoiIn) -> dict[str, Any]:
 
 @app.get("/")
 def serve_hmi() -> FileResponse:
-    return FileResponse(HMI_DIR / "hmi_servo.html")
+    return FileResponse(REPO_ROOT / "hmi" / "hmi_servo.html")
 
 
 @app.get("/api/ai/status")
@@ -827,6 +834,12 @@ def recognize_from_camera(cam_id: int) -> dict[str, Any]:
         frame = slot.latest_frame.copy() if slot.latest_frame is not None else None
     if frame is None:
         raise HTTPException(status_code=400, detail="Camera chưa có khung hình")
+    if cam_id == 2:
+        overview = analyze_overview_frame(frame)
+        visual = draw_overview_overlay(frame, overview)
+        with slot.lock:
+            slot.latest_vis = visual
+            return update_camera_overview(slot, overview)
     det, vis = recognize_frame(frame, run_ocr=True)
     result = {
         "vehicle_type": det.vehicle_type,

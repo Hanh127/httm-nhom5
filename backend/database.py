@@ -103,6 +103,16 @@ def init_db() -> None:
             conn,
             "ALTER TABLE transactions MODIFY created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP",
         )
+        if not query_one(conn, "SHOW COLUMNS FROM transactions LIKE 'topup_request_id'"):
+            execute_sql(
+                conn,
+                """
+                ALTER TABLE transactions
+                  ADD COLUMN topup_request_id CHAR(36) NULL,
+                  ADD COLUMN topup_method ENUM('bank_transfer', 'momo', 'credit_card') NULL,
+                  ADD UNIQUE KEY uq_tx_topup_request (student_id, topup_request_id)
+                """,
+            )
 
         slot_count = (query_one(conn, "SELECT COUNT(*) AS cnt FROM parking_slots") or {}).get("cnt", 0)
         if slot_count == 0:

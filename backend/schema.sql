@@ -58,6 +58,9 @@ CREATE TABLE IF NOT EXISTS transactions (
   amount BIGINT NOT NULL,
   description VARCHAR(255) NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  topup_request_id CHAR(36) NULL,
+  topup_method ENUM('bank_transfer', 'momo', 'credit_card') NULL,
+  UNIQUE KEY uq_tx_topup_request (student_id, topup_request_id),
   CONSTRAINT fk_tx_member FOREIGN KEY (student_id) REFERENCES members(student_id) ON DELETE SET NULL,
   CONSTRAINT fk_tx_card FOREIGN KEY (rfid_uid) REFERENCES cards(rfid_uid) ON UPDATE CASCADE
 ) ENGINE=InnoDB;

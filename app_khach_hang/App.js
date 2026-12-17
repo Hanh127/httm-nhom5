@@ -1,11 +1,9 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   NativeModules,
   Platform,
-  RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Switch,
@@ -17,6 +15,10 @@ import {
 } from "react-native";
 import Constants from "expo-constants";
 import { StatusBar } from "expo-status-bar";
+import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from "react-native-safe-area-context";
+import TopupFlow, { formatVnd, topupReference } from "./TopupFlow";
+
+const APP_NAME = "Bãi Xe Ngoài Trời";
 
 // Tự động lấy IP LAN của laptop từ Expo Go (hostUri / debuggerHost / scriptURL).
 function getDefaultApiUrl() {
@@ -34,7 +36,7 @@ function getDefaultApiUrl() {
       return `http://${host}:8000`;
     }
   }
-  return "http://192.168.69.198:8000";
+  return Platform.OS === "web" ? "http://127.0.0.1:8000" : "http://192.168.69.198:8000";
 }
 
 const DEFAULT_API = getDefaultApiUrl();
@@ -49,71 +51,68 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
   }
 }
 
-const formatVnd = (val) =>
-  `${Number(val || 0).toLocaleString("vi-VN")} đ`;
-
-const PALETTE = {
-  obsidian: "#0F172A",
-  obsidianSoft: "#1E293B",
-  gold: "#D4AF37",
-  goldLight: "#F3E5AB",
-  emerald: "#10B981",
-  emeraldDark: "#059669",
-  crimson: "#E11D48",
-};
+const BRAND_PURPLE = "#6843BC";
 
 function getTheme(dark) {
   if (dark) {
     return {
       isDark: true,
-      bg: "#090D16",
-      surface: "#111827",
-      surfaceAlt: "#1E293B",
-      heroBg: "#151E32",
-      text: "#F8FAFC",
-      textSecondary: "#CBD5E1",
-      textMuted: "#64748B",
-      border: "#1F2937",
-      inputBg: "#0F172A",
-      pillBg: "#1E293B",
-      pillBorder: "#334155",
-      emeraldBg: "rgba(16, 185, 129, 0.16)",
-      emeraldBorder: "rgba(16, 185, 129, 0.4)",
-      emeraldText: "#6EE7B7",
-      crimsonBg: "rgba(225, 29, 72, 0.16)",
-      crimsonBorder: "rgba(244, 63, 94, 0.4)",
-      crimsonText: "#FDA4AF",
-      tabActiveBg: "#1E293B",
-      loginBg: "#090D16",
-      loginSub: "#94A3B8",
-      primaryBtnBg: "#D4AF37",
-      primaryBtnText: "#0F172A",
+      bg: "#1A1728",
+      surface: "#252136",
+      surfaceAlt: "#2C2740",
+      text: "#F8F1FF",
+      textSecondary: "#D4C8E5",
+      textMuted: "#BCACD1",
+      border: "#493E5C",
+      inputBg: "#1F1B31",
+      lilacBg: "#382950",
+      lilacBorder: "#624A83",
+      lilacText: "#DFC8FF",
+      peachBg: "#473035",
+      peachBorder: "#68444C",
+      peachText: "#FFCEB7",
+      pinkBg: "#4E3048",
+      pinkText: "#FFD0E7",
+      emeraldBg: "#1E423D",
+      emeraldBorder: "#3C655C",
+      emeraldText: "#ABEDD3",
+      crimsonBg: "#532D43",
+      crimsonBorder: "#81506B",
+      crimsonText: "#FFC6DD",
+      progressTrack: "#584173",
+      primaryBtnBg: "#D8B9FF",
+      primaryBtnText: "#2C1946",
+      accent: "#D8B9FF",
     };
   }
   return {
     isDark: false,
-    bg: "#F4F5F7",
+    bg: "#FAF8FF",
     surface: "#FFFFFF",
-    surfaceAlt: "#F8FAFC",
-    heroBg: "#0F172A",
-    text: "#0F172A",
-    textSecondary: "#475569",
-    textMuted: "#94A3B8",
-    border: "#E2E8F0",
-    inputBg: "#F8FAFC",
-    pillBg: "#F1F5F9",
-    pillBorder: "#CBD5E1",
-    emeraldBg: "#ECFDF5",
-    emeraldBorder: "#A7F3D0",
-    emeraldText: "#059669",
-    crimsonBg: "#FFF1F2",
-    crimsonBorder: "#FECDD3",
-    crimsonText: "#E11D48",
-    tabActiveBg: "#F8FAFC",
-    loginBg: "#0F172A",
-    loginSub: "#94A3B8",
-    primaryBtnBg: "#0F172A",
-    primaryBtnText: "#F3E5AB",
+    surfaceAlt: "#F6F1FB",
+    text: "#2B2444",
+    textSecondary: "#605672",
+    textMuted: "#6E627E",
+    border: "#E7DEEF",
+    inputBg: "#FCF9FF",
+    lilacBg: "#EEE4FF",
+    lilacBorder: "#DECAF9",
+    lilacText: "#6038A5",
+    peachBg: "#FFE8D8",
+    peachBorder: "#F1CDBB",
+    peachText: "#803A30",
+    pinkBg: "#FCE4EF",
+    pinkText: "#85325D",
+    emeraldBg: "#D9F3E7",
+    emeraldBorder: "#B4DFCD",
+    emeraldText: "#16654C",
+    crimsonBg: "#FCE4EF",
+    crimsonBorder: "#F2C2D8",
+    crimsonText: "#8A3057",
+    progressTrack: "#D9C3F0",
+    primaryBtnBg: BRAND_PURPLE,
+    primaryBtnText: "#FFFFFF",
+    accent: BRAND_PURPLE,
   };
 }
 
@@ -124,9 +123,8 @@ function BrandEmblem({ size = 40 }) {
         width: size,
         height: size,
         borderRadius: size * 0.3,
-        backgroundColor: PALETTE.obsidian,
-        borderWidth: 1.5,
-        borderColor: PALETTE.gold,
+        borderBottomLeftRadius: size * 0.14,
+        backgroundColor: BRAND_PURPLE,
         alignItems: "center",
         justifyContent: "center",
         flexShrink: 0,
@@ -134,7 +132,7 @@ function BrandEmblem({ size = 40 }) {
     >
       <Text
         style={{
-          color: PALETTE.goldLight,
+          color: "#FFFFFF",
           fontSize: size * 0.48,
           fontWeight: "900",
           letterSpacing: -0.5,
@@ -142,6 +140,18 @@ function BrandEmblem({ size = 40 }) {
       >
         P
       </Text>
+    </View>
+  );
+}
+
+function ParkingCar() {
+  return (
+    <View style={styles.carIllustration} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={styles.carWindow} />
+      <View style={styles.carBody} />
+      <View style={styles.carLight} />
+      <View style={[styles.carWheel, styles.carRearWheel]} />
+      <View style={[styles.carWheel, styles.carFrontWheel]} />
     </View>
   );
 }
@@ -156,10 +166,7 @@ function RfidChip() {
   );
 }
 
-function NavIcon({ type, active, theme }) {
-  const color = active ? theme.text : theme.textMuted;
-  const accent = active ? PALETTE.gold : theme.textMuted;
-
+function NavIcon({ type, color }) {
   if (type === "parking") {
     return (
       <View
@@ -168,8 +175,7 @@ function NavIcon({ type, active, theme }) {
           height: 22,
           borderRadius: 6,
           borderWidth: 1.8,
-          borderColor: active ? PALETTE.gold : theme.textMuted,
-          backgroundColor: active ? PALETTE.obsidian : "transparent",
+          borderColor: color,
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -178,7 +184,7 @@ function NavIcon({ type, active, theme }) {
           style={{
             fontSize: 12,
             fontWeight: "900",
-            color: active ? PALETTE.goldLight : theme.textMuted,
+            color,
           }}
         >
           P
@@ -204,7 +210,7 @@ function NavIcon({ type, active, theme }) {
           style={{
             height: 2.5,
             width: 14,
-            backgroundColor: accent,
+            backgroundColor: color,
             borderRadius: 1,
             marginBottom: 3,
           }}
@@ -238,7 +244,7 @@ function NavIcon({ type, active, theme }) {
         style={{
           width: 2,
           height: 6,
-          backgroundColor: accent,
+          backgroundColor: color,
           borderRadius: 1,
           marginBottom: 2,
         }}
@@ -258,6 +264,14 @@ function NavIcon({ type, active, theme }) {
 }
 
 export default function App() {
+  return (
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <CustomerApp />
+    </SafeAreaProvider>
+  );
+}
+
+function CustomerApp() {
   const { width: screenWidth } = useWindowDimensions();
   const [tab, setTab] = useState("parking"); // parking | wallet | history
   const [darkMode, setDarkMode] = useState(false);
@@ -274,20 +288,37 @@ export default function App() {
   const [authenticated, setAuthenticated] = useState(false);
   const [showConfig, setShowConfig] = useState(false);
   const [showLoginServer, setShowLoginServer] = useState(false);
+  const [showTopup, setShowTopup] = useState(false);
+  const [updatingCard, setUpdatingCard] = useState(false);
 
   const [slotsData, setSlotsData] = useState({ total: 4, empty: 0, slots: [] });
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const refreshVersion = useRef(0);
+  const sessionVersion = useRef(0);
 
   const theme = getTheme(darkMode);
 
+  const signOut = useCallback(() => {
+    sessionVersion.current += 1;
+    refreshVersion.current += 1;
+    setPassword("");
+    setProfile(null);
+    setAuthenticated(false);
+    setRefreshing(false);
+    setUpdatingCard(false);
+    setShowConfig(false);
+    setShowTopup(false);
+    setTab("parking");
+    setErrorMsg("");
+  }, []);
+
   const fetchAll = useCallback(
-    async (isPull = false) => {
-      if (isPull) setRefreshing(true);
-      else setLoading(true);
-      setErrorMsg("");
+    async (manual = false) => {
+      const version = ++refreshVersion.current;
+      if (manual) setRefreshing(true);
       const base = apiUrl.replace(/\/+$/, "");
 
       try {
@@ -299,32 +330,34 @@ export default function App() {
             body: JSON.stringify({ student_id: studentId.trim(), password }),
           }),
         ]);
-        if (!slotsRes.ok) throw new Error("Không tải được trạng thái bãi xe");
-        setSlotsData(await slotsRes.json());
-
-        if (profRes.ok) {
-          setProfile(await profRes.json());
-        } else {
-          setProfile(null);
-          setAuthenticated(false);
-          setPassword("");
+        if (version !== refreshVersion.current) return;
+        if (profRes.status === 401) {
+          signOut();
           setErrorMsg("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+          return;
         }
+        if (!slotsRes.ok || !profRes.ok) throw new Error("Không tải được dữ liệu");
+
+        const [slots, customer] = await Promise.all([slotsRes.json(), profRes.json()]);
+        if (version !== refreshVersion.current) return;
+        setSlotsData(slots);
+        setProfile(customer);
+        setErrorMsg("");
       } catch (e) {
+        if (version !== refreshVersion.current) return;
         const reason = e?.name === "AbortError" ? "Quá thời gian chờ" : "Không kết nối được";
-        setErrorMsg(`${reason} Backend (${base}). Kiểm tra python app.py & Wi-Fi.`);
+        setErrorMsg(`${reason}. Vui lòng kiểm tra kết nối và thử làm mới dữ liệu.`);
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (version === refreshVersion.current) setRefreshing(false);
       }
     },
-    [apiUrl, studentId, password]
+    [apiUrl, studentId, password, signOut]
   );
 
   useEffect(() => {
     if (!authenticated) return undefined;
     fetchAll();
-    const id = setInterval(() => fetchAll(false), 8000);
+    const id = setInterval(fetchAll, 8000);
     return () => clearInterval(id);
   }, [authenticated, fetchAll]);
 
@@ -438,24 +471,56 @@ export default function App() {
     }
   };
 
-  const handleTopup = async (amount) => {
+  const handleTopup = async (details) => {
     const base = apiUrl.replace(/\/+$/, "");
+    const session = sessionVersion.current;
+    let result;
     try {
-      const res = await fetchWithTimeout(`${base}/api/customer/topup`, {
+      const res = await fetchWithTimeout(`${base}/api/customer/topup/simulate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ student_id: studentId.trim(), password, amount }),
+        body: JSON.stringify({ student_id: studentId.trim(), password, ...details }),
       });
-      if (!res.ok) throw new Error("Nạp tiền thất bại");
-      Alert.alert("Thành công", `Đã nạp ${formatVnd(amount)} vào ví.`);
-      fetchAll();
-    } catch (e) {
-      Alert.alert("Lỗi", e.message);
+      if (res.status === 404) {
+        const unavailable = new Error("Máy chủ chưa hỗ trợ nạp tiền mô phỏng.");
+        unavailable.rejected = true;
+        throw unavailable;
+      }
+      result = await res.json();
+      if (res.status >= 400 && res.status < 500) {
+        const rejection = new Error(typeof result.detail === "string" ? result.detail : "Kiểm tra thông tin và thử lại.");
+        rejection.rejected = true;
+        throw rejection;
+      }
+      if (!res.ok || result.transaction?.topup_request_id !== details.request_id) {
+        throw new Error("Thiếu xác nhận giao dịch");
+      }
+    } catch (error) {
+      if (error.rejected) throw error;
+      throw new Error("Chưa xác nhận được kết quả. Kiểm tra lại để tiếp tục với cùng mã giao dịch.");
     }
+
+    if (session === sessionVersion.current) {
+      setProfile((current) => {
+        if (!current?.member) return current;
+        const { transaction, balance } = result;
+        return {
+          ...current,
+          member: { ...current.member, balance },
+          transactions: [transaction, ...current.transactions.filter((item) => item.id !== transaction.id)]
+            .sort((a, b) => b.id - a.id)
+            .slice(0, 15),
+        };
+      });
+      fetchAll();
+    }
+    return result;
   };
 
   const handleToggleLock = async (locked) => {
     const base = apiUrl.replace(/\/+$/, "");
+    const session = sessionVersion.current;
+    setUpdatingCard(true);
     try {
       const res = await fetchWithTimeout(`${base}/api/customer/lock-card`, {
         method: "POST",
@@ -463,9 +528,14 @@ export default function App() {
         body: JSON.stringify({ student_id: studentId.trim(), password, locked }),
       });
       if (!res.ok) throw new Error("Không cập nhật được trạng thái thẻ");
-      fetchAll();
+      if (session === sessionVersion.current) {
+        setProfile((current) => ({ ...current, member: { ...current.member, is_locked: locked } }));
+        fetchAll();
+      }
     } catch (e) {
-      Alert.alert("Lỗi", e.message);
+      if (session === sessionVersion.current) Alert.alert("Lỗi", e.message);
+    } finally {
+      if (session === sessionVersion.current) setUpdatingCard(false);
     }
   };
 
@@ -484,45 +554,54 @@ export default function App() {
         String(transaction.description || "").includes(member.registered_plate))
   );
   const emptySlots = slotsData.slots.filter((slot) => slot.status === "empty");
-  const slotWidth = screenWidth >= 700 ? "31.5%" : screenWidth < 360 ? "100%" : "48.2%";
+  const slotWidth = screenWidth < 340 ? "100%" : "48.5%";
   const totalSlots = Math.max(Number(slotsData.total || 0), 1);
   const availabilityPct = Math.min(100, Math.round((Number(slotsData.empty || 0) / totalSlots) * 100));
-  const isCardLocked = Boolean(member?.is_locked || member?.card_locked);
+  const isCardLocked = Boolean(member?.is_locked ?? member?.card_locked);
 
   if (!authenticated) {
     return (
-      <SafeAreaView style={[styles.loginSafe, { backgroundColor: theme.loginBg }]}>
-        <StatusBar style="light" />
-        <ScrollView contentContainerStyle={styles.loginScroll} keyboardShouldPersistTaps="handled">
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
+        <StatusBar style={darkMode ? "light" : "dark"} />
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.loginScroll}
+          automaticallyAdjustKeyboardInsets
+          bounces={false}
+          overScrollMode="never"
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.loginWrapper}>
-            {/* Theme toggle on login */}
             <TouchableOpacity
-              style={styles.loginThemeBtn}
+              accessibilityRole="button"
+              accessibilityLabel={darkMode ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+              style={[styles.loginThemeBtn, { backgroundColor: theme.lilacBg, borderColor: theme.lilacBorder }]}
               onPress={() => setDarkMode((v) => !v)}
               activeOpacity={0.8}
             >
-              <Text style={styles.loginThemeBtnText}>
+              <Text style={[styles.loginThemeBtnText, { color: theme.lilacText }]}>
                 {darkMode ? "☀ Sáng" : "☾ Tối"}
               </Text>
             </TouchableOpacity>
 
-            {/* Luxury Top Brand */}
-            <View style={styles.loginBrandHeader}>
-              <BrandEmblem size={62} />
-              <Text style={styles.loginBrandTag}>SMART PARKING · VIP ACCESS</Text>
-              <Text style={styles.loginTitle}>
+            <View style={[styles.loginBrandHeader, { backgroundColor: theme.lilacBg, borderColor: theme.lilacBorder }]}>
+              <View style={styles.loginBrandRow}>
+                <BrandEmblem size={40} />
+                <Text style={[styles.loginBrandTag, { color: theme.lilacText }]}>{APP_NAME}</Text>
+                <ParkingCar />
+              </View>
+              <Text accessibilityRole="header" style={[styles.loginTitle, { color: theme.text }]}>
                 {authMode === "login" ? "Chào mừng trở lại" : "Đăng ký thành viên"}
               </Text>
-              <Text style={styles.loginSubtitle}>
+              <Text style={[styles.loginSubtitle, { color: theme.textSecondary }]}>
                 {authMode === "login"
                   ? "Quản lý bãi đỗ thông minh, ví điện tử & thẻ RFID"
                   : "Tạo tài khoản mới với đầy đủ thông tin xe & thẻ RFID"}
               </Text>
             </View>
 
-            {/* Elevated Form Card */}
-            <View style={[styles.loginCard, { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: darkMode ? 1 : 0 }]}>
-              {/* Switch Login / Register */}
+            <View style={[styles.loginCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
               <View style={[styles.authSwitchRow, { backgroundColor: theme.inputBg, borderColor: theme.border }]}>
                 <TouchableOpacity
                   style={[
@@ -601,7 +680,7 @@ export default function App() {
                             styles.optionPill,
                             {
                               backgroundColor: active ? theme.primaryBtnBg : theme.inputBg,
-                              borderColor: active ? PALETTE.gold : theme.border,
+                              borderColor: active ? theme.accent : theme.border,
                             },
                           ]}
                           onPress={() => setRegRole(opt.id)}
@@ -644,7 +723,7 @@ export default function App() {
                             styles.optionPill,
                             {
                               backgroundColor: active ? theme.primaryBtnBg : theme.inputBg,
-                              borderColor: active ? PALETTE.gold : theme.border,
+                              borderColor: active ? theme.accent : theme.border,
                             },
                           ]}
                           onPress={() => setVehicleType(opt.id)}
@@ -704,7 +783,7 @@ export default function App() {
                 onPress={() => setShowLoginServer((v) => !v)}
               >
                 <Text style={[styles.serverToggleText, { color: theme.textSecondary }]}>
-                  {showLoginServer ? "▾ Ẩn cấu hình máy chủ" : `▸ Máy chủ: ${apiUrl} (Chạm để đổi)`}
+                  {showLoginServer ? "▾ Ẩn cấu hình máy chủ" : "▸ Cấu hình máy chủ"}
                 </Text>
               </TouchableOpacity>
 
@@ -730,7 +809,7 @@ export default function App() {
               )}
 
               <TouchableOpacity
-                style={[styles.luxuryBtn, { backgroundColor: theme.primaryBtnBg }, loading && { opacity: 0.65 }]}
+                style={[styles.primaryBtn, { backgroundColor: theme.primaryBtnBg }, loading && { opacity: 0.65 }]}
                 onPress={() => (authMode === "login" ? handleLogin() : handleRegister())}
                 disabled={loading}
                 activeOpacity={0.85}
@@ -738,7 +817,7 @@ export default function App() {
                 {loading ? (
                   <ActivityIndicator color={theme.primaryBtnText} />
                 ) : (
-                  <Text style={[styles.luxuryBtnText, { color: theme.primaryBtnText }]}>
+                  <Text style={[styles.primaryBtnText, { color: theme.primaryBtnText }]}>
                     {authMode === "login" ? "Đăng nhập" : "Hoàn tất đăng ký"}
                   </Text>
                 )}
@@ -748,15 +827,15 @@ export default function App() {
                 <>
                   <TouchableOpacity
                     style={[
-                      styles.outlineGoldBtn,
-                      { backgroundColor: darkMode ? "transparent" : "#FFFDF7" },
+                      styles.demoBtn,
+                      { backgroundColor: theme.peachBg, borderColor: theme.peachBorder },
                       loading && { opacity: 0.65 },
                     ]}
                     onPress={() => handleLogin("24050094", "123456")}
                     disabled={loading}
                     activeOpacity={0.8}
                   >
-                    <Text style={[styles.outlineGoldBtnText, { color: darkMode ? PALETTE.goldLight : PALETTE.obsidian }]}>
+                    <Text style={[styles.demoBtnText, { color: theme.peachText }]}>
                       Đăng nhập nhanh Demo
                     </Text>
                   </TouchableOpacity>
@@ -778,106 +857,73 @@ export default function App() {
       <StatusBar style={darkMode ? "light" : "dark"} />
 
       {/* Header */}
-      <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
-        <View style={styles.brandRow}>
-          <BrandEmblem size={40} />
-          <View style={styles.brandTextCol}>
-            <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
-              Smart Parking
-            </Text>
-            <View style={styles.memberMetaRow}>
-              <Text style={[styles.subtitle, { color: theme.textSecondary }]} numberOfLines={1}>
-                {member ? member.full_name : "Thành viên"}
-              </Text>
-              {!!member?.registered_plate && (
-                <View style={[styles.platePill, { backgroundColor: theme.pillBg, borderColor: theme.pillBorder }]}>
-                  <Text style={[styles.platePillText, { color: theme.text }]}>
-                    {member.registered_plate}
-                  </Text>
-                </View>
-              )}
-            </View>
+      <View style={{ backgroundColor: theme.surface, borderBottomColor: theme.border, borderBottomWidth: 1 }}>
+        <View style={[styles.frame, styles.header]}>
+          <View style={styles.brandRow}>
+            <BrandEmblem size={38} />
+            <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{APP_NAME}</Text>
           </View>
-        </View>
-
-        <View style={styles.headerActions}>
           <TouchableOpacity
-            style={[styles.themeBtn, { backgroundColor: theme.pillBg, borderColor: theme.border }]}
-            onPress={() => setDarkMode((v) => !v)}
-            activeOpacity={0.8}
-          >
-            <Text style={[styles.themeBtnText, { color: darkMode ? PALETTE.goldLight : PALETTE.obsidian }]}>
-              {darkMode ? "☀" : "☾"}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showConfig }}
             style={[
               styles.configBtn,
-              { backgroundColor: theme.pillBg, borderColor: theme.border },
-              showConfig && styles.configBtnActive,
+              { backgroundColor: theme.lilacBg, borderColor: showConfig ? theme.accent : theme.lilacBorder },
             ]}
             onPress={() => setShowConfig((v) => !v)}
             activeOpacity={0.8}
           >
-            <Text style={[styles.configBtnText, { color: theme.text }, showConfig && { color: PALETTE.goldLight }]}>
+            <Text style={[styles.configBtnText, { color: theme.lilacText }]}>
               {showConfig ? "Đóng" : "Cài đặt"}
             </Text>
           </TouchableOpacity>
+          <View style={styles.memberMetaRow}>
+            <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+              {member?.full_name || "Thành viên"}
+            </Text>
+            {!!member?.registered_plate && (
+              <View style={[styles.platePill, { backgroundColor: theme.peachBg, borderColor: theme.peachBorder }]}>
+                <Text style={[styles.platePillText, { color: theme.peachText }]}>{member.registered_plate}</Text>
+              </View>
+            )}
+          </View>
         </View>
       </View>
 
-      {/* Khung cấu hình Backend & Giao diện sau đăng nhập */}
       {showConfig && (
         <View style={[styles.configDrawer, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
-          <View style={[styles.themeSwitchRow, { borderBottomColor: theme.border }]}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={[styles.themeSwitchTitle, { color: theme.text }]}>Giao diện tối (Dark Mode)</Text>
-              <Text style={[styles.muted, { color: theme.textSecondary }]}>
-                Chuyển đổi linh hoạt giữa nền sáng và tối
-              </Text>
+          <View style={[styles.frame, styles.configContent]}>
+            <View style={styles.themeSwitchRow}>
+              <Text style={[styles.themeSwitchTitle, { color: theme.text }]}>Giao diện tối</Text>
+              <Switch
+                accessibilityLabel="Giao diện tối"
+                value={darkMode}
+                onValueChange={setDarkMode}
+                trackColor={{ false: theme.progressTrack, true: theme.accent }}
+                thumbColor={darkMode ? theme.primaryBtnText : "#FFFFFF"}
+              />
             </View>
-            <Switch
-              value={darkMode}
-              onValueChange={setDarkMode}
-              trackColor={{ false: "#CBD5E1", true: PALETTE.gold }}
-              thumbColor={darkMode ? PALETTE.obsidian : "#FFFFFF"}
-            />
-          </View>
-
-          <Text style={[styles.label, { color: theme.textSecondary, marginTop: 12 }]}>
-            ĐỊA CHỈ BACKEND (IP LAN LAPTOP)
-          </Text>
-          <TextInput
-            style={[styles.input, { backgroundColor: theme.inputBg, borderColor: theme.border, color: theme.text }]}
-            value={apiUrl}
-            onChangeText={setApiUrl}
-            placeholder="http://192.168.69.198:8000"
-            placeholderTextColor={theme.textMuted}
-            autoCapitalize="none"
-          />
-          <View style={styles.rowGap}>
-            <TouchableOpacity
-              style={[styles.luxuryBtn, { flex: 1, marginTop: 0, backgroundColor: theme.primaryBtnBg }]}
-              onPress={() => fetchAll(false)}
-              activeOpacity={0.85}
-            >
-              <Text style={[styles.luxuryBtnText, { color: theme.primaryBtnText }]}>Đồng bộ dữ liệu</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.dangerBtn, { flex: 1, backgroundColor: theme.crimsonBg, borderColor: theme.crimsonBorder }]}
-              onPress={() => {
-                setPassword("");
-                setProfile(null);
-                setAuthenticated(false);
-                setShowConfig(false);
-                setTab("parking");
-                setErrorMsg("");
-              }}
-              activeOpacity={0.85}
-            >
-              <Text style={[styles.dangerBtnText, { color: theme.crimsonText }]}>Đăng xuất</Text>
-            </TouchableOpacity>
+            <View style={styles.rowGap}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.primaryBtn, styles.configAction, { backgroundColor: theme.primaryBtnBg }]}
+                onPress={() => fetchAll(true)}
+                disabled={refreshing}
+                activeOpacity={0.85}
+              >
+                <Text style={[styles.primaryBtnText, { color: theme.primaryBtnText, textAlign: "center" }]}>
+                  {refreshing ? "Đang đồng bộ" : "Đồng bộ dữ liệu"}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.dangerBtn, styles.configAction, { backgroundColor: theme.crimsonBg, borderColor: theme.crimsonBorder }]}
+                onPress={signOut}
+                activeOpacity={0.85}
+              >
+                <Text style={[styles.dangerBtnText, { color: theme.crimsonText }]}>Đăng xuất</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       )}
@@ -889,103 +935,103 @@ export default function App() {
       )}
 
       <ScrollView
+        key={tab}
         style={styles.scroll}
-        contentContainerStyle={{ paddingBottom: 28, paddingTop: 14 }}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => fetchAll(true)} tintColor={PALETTE.gold} />
-        }
+        contentContainerStyle={[styles.frame, styles.scrollContent]}
+        bounces={false}
+        overScrollMode="never"
       >
-        {loading && !refreshing && (
-          <ActivityIndicator color={PALETTE.gold} style={{ marginBottom: 12 }} />
-        )}
-
         {/* TAB 1: BÃI XE */}
         {tab === "parking" && (
           <>
-            <View style={[styles.obsidianHero, { backgroundColor: theme.heroBg }]}>
-              <View style={styles.heroGlowCircle} />
+            <View style={[styles.parkingHero, { backgroundColor: theme.lilacBg, borderColor: theme.lilacBorder }]}>
+              <View pointerEvents="none" style={[styles.heroCircle, { backgroundColor: theme.pinkBg }]} />
               <View style={styles.heroTopRow}>
-                <Text style={styles.heroOverline}>TRẠNG THÁI BÃI ĐỖ</Text>
-                <View style={styles.liveBadge}>
-                  <View style={styles.liveDot} />
-                  <Text style={styles.liveText}>TRỰC TIẾP · 8S</Text>
-                </View>
+                <Text accessibilityRole="header" style={[styles.heroTitle, { color: theme.text }]}>Bãi xe hôm nay</Text>
+                <TouchableOpacity
+                  accessibilityLabel="Làm mới trạng thái bãi xe"
+                  accessibilityRole="button"
+                  accessibilityState={{ busy: refreshing }}
+                  disabled={refreshing}
+                  onPress={() => fetchAll(true)}
+                  style={[styles.refreshButton, { backgroundColor: theme.surface }]}
+                >
+                  <Text style={[styles.refreshText, { color: theme.lilacText }]}>{refreshing ? "Đang tải" : "Làm mới"}</Text>
+                </TouchableOpacity>
               </View>
 
               <View style={styles.heroMetricRow}>
-                <Text style={styles.heroBigNumber}>{slotsData.empty}</Text>
-                <Text style={styles.heroSlash}> / {slotsData.total} ô trống</Text>
-              </View>
-
-              <View style={styles.progressTrack}>
-                <View style={[styles.progressFill, { width: `${availabilityPct}%` }]} />
-              </View>
-
-              <Text style={styles.heroSubHint}>
-                Hiển thị các vị trí sẵn sàng đón xe · Kéo xuống để làm mới ngay
-              </Text>
-            </View>
-
-            <View style={styles.sectionHeaderRow}>
-              <Text style={[styles.sectionHeading, { color: theme.text }]}>Vị trí còn trống</Text>
-              <Text style={[styles.sectionCount, { color: theme.textSecondary }]}>{emptySlots.length} vị trí</Text>
-            </View>
-
-            <View style={styles.slotGrid}>
-              {emptySlots.length === 0 ? (
-                <View style={[styles.card, styles.noSlotCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-                  <View style={[styles.emptyIconCircle, { backgroundColor: theme.crimsonBg }]}>
-                    <Text style={{ color: theme.crimsonText, fontWeight: "900", fontSize: 16 }}>!</Text>
-                  </View>
-                  <Text style={[styles.noSlotTitle, { color: theme.text }]}>Hiện không còn ô trống</Text>
-                  <Text style={[styles.mutedCenter, { color: theme.textSecondary }]}>
-                    Toàn bộ ô đỗ đã kín. Vui lòng chờ khi có xe rời bãi.
-                  </Text>
+                <View style={styles.heroMetric}>
+                  <Text style={[styles.heroBigNumber, { color: theme.lilacText }]}>{slotsData.empty}/{slotsData.total}</Text>
+                  <Text style={[styles.heroMetricLabel, { color: theme.lilacText }]}>ô còn trống</Text>
                 </View>
-              ) : (
-                emptySlots.map((slot) => (
-                  <View
-                    key={slot.slot_id}
-                    style={[
-                      styles.slotCard,
-                      { width: slotWidth, backgroundColor: theme.surface, borderColor: theme.border },
-                    ]}
-                  >
-                    <View style={styles.slotTopBar}>
-                      <View style={styles.slotBadge}>
-                        <Text style={styles.slotBadgeText}>P</Text>
-                      </View>
-                      <View style={[styles.slotReadyPill, { backgroundColor: theme.emeraldBg, borderColor: theme.emeraldBorder }]}>
-                        <Text style={[styles.slotReadyText, { color: theme.emeraldText }]}>SẴN SÀNG</Text>
-                      </View>
-                    </View>
-                    <Text style={[styles.slotName, { color: theme.text }]}>{slot.slot_name}</Text>
-                    <Text style={[styles.slotDesc, { color: theme.textMuted }]}>Có thể di chuyển vào</Text>
-                  </View>
-                ))
-              )}
+                <ParkingCar />
+              </View>
+
+              <View style={[styles.progressTrack, { backgroundColor: theme.progressTrack }]}>
+                <View style={[styles.progressFill, { width: `${availabilityPct}%`, backgroundColor: theme.accent }]} />
+              </View>
+
+              <Text style={[styles.heroSubHint, { color: theme.textSecondary }]}>Tự cập nhật mỗi 8 giây</Text>
             </View>
 
-            <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <View>
+              <View style={styles.sectionHeaderRow}>
+                <Text style={[styles.sectionHeading, { color: theme.text }]}>Vị trí còn trống</Text>
+                <Text style={[styles.sectionCount, { color: theme.textSecondary }]}>{emptySlots.length} vị trí</Text>
+              </View>
+              <View style={styles.slotGrid}>
+                {emptySlots.length === 0 ? (
+                  <View style={[styles.card, styles.noSlotCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                    <View style={[styles.emptyIconCircle, { backgroundColor: theme.crimsonBg }]}>
+                      <Text style={{ color: theme.crimsonText, fontWeight: "900", fontSize: 16 }}>!</Text>
+                    </View>
+                    <Text style={[styles.noSlotTitle, { color: theme.text }]}>Hiện không còn ô trống</Text>
+                    <Text style={[styles.mutedCenter, { color: theme.textSecondary }]}>
+                      Toàn bộ ô đỗ đã kín. Vui lòng chờ khi có xe rời bãi.
+                    </Text>
+                  </View>
+                ) : (
+                  emptySlots.map((slot) => (
+                    <View
+                      key={slot.slot_id}
+                      style={[
+                        styles.slotCard,
+                        { width: slotWidth, backgroundColor: theme.emeraldBg, borderColor: theme.emeraldBorder },
+                      ]}
+                    >
+                      <View style={styles.slotTopBar}>
+                        <View style={[styles.slotBadge, { backgroundColor: theme.surface }]}>
+                          <Text style={[styles.slotBadgeText, { color: theme.emeraldText }]}>P</Text>
+                        </View>
+                        <Text style={[styles.slotReadyText, { color: theme.emeraldText }]}>Sẵn sàng</Text>
+                      </View>
+                      <Text style={[styles.slotName, { color: theme.text }]}>{slot.slot_name}</Text>
+                    </View>
+                  ))
+                )}
+              </View>
+            </View>
+
+            <View style={[styles.card, { backgroundColor: theme.peachBg, borderColor: theme.peachBorder }]}>
               <Text style={[styles.sectionTitle, { color: theme.text }]}>Bảng giá dịch vụ</Text>
               <View style={styles.priceRow}>
-                <View>
+                <View style={styles.priceInfo}>
                   <Text style={[styles.priceName, { color: theme.text }]}>Ô tô (4–7 chỗ)</Text>
                   <Text style={[styles.muted, { color: theme.textSecondary }]}>Tiêu chuẩn theo giờ</Text>
                 </View>
-                <View style={[styles.priceBadge, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}>
-                  <Text style={[styles.priceVal, { color: theme.text }]}>10.000 đ / giờ</Text>
+                <View style={[styles.priceBadge, { backgroundColor: theme.surface, borderColor: theme.peachBorder }]}>
+                  <Text style={[styles.priceVal, { color: theme.peachText }]}>10.000 đ / giờ</Text>
                 </View>
               </View>
-              <View style={[styles.divider, { backgroundColor: theme.border }]} />
+              <View style={[styles.divider, { backgroundColor: theme.peachBorder }]} />
               <View style={styles.priceRow}>
-                <View>
+                <View style={styles.priceInfo}>
                   <Text style={[styles.priceName, { color: theme.text }]}>Xe tải</Text>
                   <Text style={[styles.muted, { color: theme.textSecondary }]}>Khu vực tải trọng lớn</Text>
                 </View>
-                <View style={[styles.priceBadge, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}>
-                  <Text style={[styles.priceVal, { color: theme.text }]}>15.000 đ / giờ</Text>
+                <View style={[styles.priceBadge, { backgroundColor: theme.surface, borderColor: theme.peachBorder }]}>
+                  <Text style={[styles.priceVal, { color: theme.peachText }]}>15.000 đ / giờ</Text>
                 </View>
               </View>
             </View>
@@ -995,82 +1041,80 @@ export default function App() {
         {/* TAB 2: VÍ & THẺ */}
         {tab === "wallet" && (
           <>
-            {/* Virtual Luxury RFID Membership Card */}
-            <View style={[styles.vipCard, { backgroundColor: theme.heroBg }]}>
-              <View style={styles.vipCardDeco1} />
-              <View style={styles.vipCardDeco2} />
+            <View style={[styles.card, styles.walletSummary, { backgroundColor: theme.lilacBg, borderColor: theme.lilacBorder }]}>
+              <View style={styles.walletBalance}>
+                <Text style={[styles.walletLabel, { color: theme.lilacText }]}>Số dư ví</Text>
+                <Text accessibilityLiveRegion="polite" style={[styles.walletAmount, { color: theme.lilacText }]}>
+                  {member ? formatVnd(member.balance) : "—"}
+                </Text>
+              </View>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Nạp tiền"
+                disabled={!member}
+                style={[styles.walletAction, { backgroundColor: theme.primaryBtnBg }]}
+                onPress={() => setShowTopup(true)}
+                activeOpacity={0.85}
+              >
+                <Text style={[styles.walletActionText, { color: theme.primaryBtnText }]}>＋ Nạp tiền</Text>
+              </TouchableOpacity>
+            </View>
 
-              <View style={styles.vipTopRow}>
+            <View style={[styles.rfidCard, { backgroundColor: theme.emeraldBg, borderColor: theme.emeraldBorder }]}>
+              <View pointerEvents="none" style={[styles.rfidRing, { borderColor: theme.emeraldBorder }]} />
+
+              <View style={styles.rfidTopRow}>
                 <RfidChip />
-                <View style={[styles.cardStatusPill, isCardLocked && styles.cardStatusLocked]}>
-                  <Text style={[styles.cardStatusText, isCardLocked && { color: "#FDA4AF" }]}>
-                    {isCardLocked ? "ĐÃ KHÓA THẺ" : "ĐANG HOẠT ĐỘNG"}
+                <Text accessibilityRole="header" style={[styles.rfidTitle, { color: theme.emeraldText }]}>Thẻ gửi xe RFID</Text>
+                <View style={[
+                  styles.cardStatusPill,
+                  { backgroundColor: isCardLocked ? theme.crimsonBg : theme.surface, borderColor: isCardLocked ? theme.crimsonBorder : theme.emeraldBorder },
+                ]}>
+                  <Text style={[styles.cardStatusText, { color: isCardLocked ? theme.crimsonText : theme.emeraldText }]}>
+                    {isCardLocked ? "Đã khóa" : "Hoạt động"}
                   </Text>
                 </View>
               </View>
 
-              <Text style={styles.vipBalanceLabel}>SỐ DƯ VÍ THÀNH VIÊN</Text>
-              <Text style={styles.vipBalanceValue}>
-                {member ? formatVnd(member.balance) : "—"}
-              </Text>
+              <View style={styles.rfidIdentity}>
+                <Text style={[styles.rfidMetaLabel, { color: theme.emeraldText }]}>Chủ thẻ</Text>
+                <Text style={[styles.rfidName, { color: theme.text }]}>{member?.full_name || "—"}</Text>
+                <Text style={[styles.rfidMetaLabel, { color: theme.emeraldText }]}>Mã thẻ RFID</Text>
+                <Text selectable style={[styles.rfidCode, { color: theme.text }]}>{member?.rfid_uid || "—"}</Text>
+              </View>
 
-              <View style={styles.vipFooterRow}>
-                <View style={{ flex: 1, paddingRight: 8 }}>
-                  <Text style={styles.vipMetaLabel}>CHỦ THẺ</Text>
-                  <Text style={styles.vipMetaValue} numberOfLines={1}>
-                    {member ? member.full_name.toUpperCase() : "KHÁCH HÀNG"}
-                  </Text>
+              <View style={[styles.rfidFooterRow, { borderTopColor: theme.emeraldBorder }]}>
+                <View style={styles.rfidMeta}>
+                  <Text style={[styles.rfidMetaLabel, { color: theme.emeraldText }]}>Mã thành viên</Text>
+                  <Text selectable style={[styles.rfidMetaValue, { color: theme.text }]}>{member?.student_id || "—"}</Text>
                 </View>
-                <View style={{ alignItems: "flex-end" }}>
-                  <Text style={styles.vipMetaLabel}>MÃ THẺ RFID</Text>
-                  <Text style={styles.vipRfidCode}>
-                    {member ? member.rfid_uid : "CHƯA KẾT NỐI"}
-                  </Text>
+                <View style={styles.rfidMeta}>
+                  <Text style={[styles.rfidMetaLabel, { color: theme.emeraldText }]}>Biển số đăng ký</Text>
+                  <Text selectable style={[styles.rfidMetaValue, { color: theme.text }]}>{member?.registered_plate || "—"}</Text>
                 </View>
               </View>
             </View>
 
-            <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <Text style={[styles.sectionTitle, { color: theme.text }]}>Nạp tiền nhanh vào ví</Text>
-              <Text style={[styles.muted, { color: theme.textSecondary, marginBottom: 12 }]}>
-                Chọn mệnh giá để cộng trực tiếp vào số dư thành viên
-              </Text>
-              <View style={styles.rowGap}>
-                <TouchableOpacity
-                  style={[styles.topupBtnSecondary, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}
-                  onPress={() => handleTopup(50000)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[styles.topupBtnSecondaryText, { color: theme.text }]}>+ 50.000 đ</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.topupBtnPrimary, { backgroundColor: theme.primaryBtnBg }]}
-                  onPress={() => handleTopup(100000)}
-                  activeOpacity={0.85}
-                >
-                  <Text style={[styles.topupBtnPrimaryText, { color: theme.primaryBtnText }]}>+ 100.000 đ</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <View style={[styles.card, { backgroundColor: theme.peachBg, borderColor: theme.peachBorder }]}>
               <View style={styles.lockRow}>
-                <View style={[styles.lockIconBox, { backgroundColor: theme.pillBg }]}>
-                  <Text style={{ fontSize: 16, fontWeight: "900", color: isCardLocked ? PALETTE.crimson : theme.text }}>
+                <View style={[styles.lockIconBox, { backgroundColor: isCardLocked ? theme.crimsonBg : theme.surface }]}>
+                  <Text style={[styles.lockIconText, { color: isCardLocked ? theme.crimsonText : theme.peachText }]}>
                     {isCardLocked ? "✕" : "✓"}
                   </Text>
                 </View>
                 <View style={{ flex: 1, paddingHorizontal: 12 }}>
-                  <Text style={[styles.sectionTitle, { color: theme.text }]}>Khóa thẻ RFID khẩn cấp</Text>
+                  <Text style={[styles.sectionTitle, { color: theme.text }]}>Khóa thẻ RFID</Text>
                   <Text style={[styles.muted, { color: theme.textSecondary }]}>
-                    Bật khóa ngay khi thất lạc thẻ để chặn quẹt qua cổng tự động
+                    {isCardLocked ? "Thẻ đang bị chặn tại cổng." : "Khóa khi thất lạc để chặn quẹt thẻ tại cổng."}
                   </Text>
                 </View>
                 <Switch
+                  accessibilityLabel="Khóa thẻ RFID"
                   value={isCardLocked}
+                  disabled={updatingCard}
                   onValueChange={handleToggleLock}
-                  trackColor={{ false: darkMode ? "#334155" : "#CBD5E1", true: PALETTE.crimson }}
-                  thumbColor="#FFFFFF"
+                  trackColor={{ false: theme.progressTrack, true: theme.crimsonText }}
+                  thumbColor={darkMode ? theme.primaryBtnText : "#FFFFFF"}
                 />
               </View>
             </View>
@@ -1081,9 +1125,10 @@ export default function App() {
         {tab === "history" && (
           <>
             <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <View style={styles.sectionHeaderInline}>
-                <Text style={[styles.sectionTitle, { color: theme.text }]}>Lượt gửi xe gần đây</Text>
-                <Text style={[styles.sectionCount, { color: theme.textSecondary }]}>{sessions.length} lượt</Text>
+              <View style={[styles.historyHeading, { backgroundColor: theme.peachBg }]}>
+                <NavIcon type="history" color={theme.peachText} />
+                <Text style={[styles.historyTitle, { color: theme.peachText }]}>Lượt gửi xe gần đây</Text>
+                <Text style={[styles.sectionCount, { color: theme.peachText }]}>{sessions.length} lượt</Text>
               </View>
               {sessions.length === 0 ? (
                 <Text style={[styles.muted, { color: theme.textSecondary }]}>Chưa có lượt gửi nào được ghi nhận.</Text>
@@ -1105,7 +1150,7 @@ export default function App() {
                           <View
                             style={[
                               styles.statusTag,
-                              { backgroundColor: isDone ? theme.pillBg : theme.emeraldBg },
+                              { backgroundColor: isDone ? theme.surfaceAlt : theme.emeraldBg },
                             ]}
                           >
                             <Text style={[styles.statusTagText, { color: isDone ? theme.textSecondary : theme.emeraldText }]}>
@@ -1123,9 +1168,10 @@ export default function App() {
             </View>
 
             <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <View style={styles.sectionHeaderInline}>
-                <Text style={[styles.sectionTitle, { color: theme.text }]}>Lịch sử giao dịch ví</Text>
-                <Text style={[styles.sectionCount, { color: theme.textSecondary }]}>{transactions.length} giao dịch</Text>
+              <View style={[styles.historyHeading, { backgroundColor: theme.lilacBg }]}>
+                <NavIcon type="wallet" color={theme.lilacText} />
+                <Text style={[styles.historyTitle, { color: theme.lilacText }]}>Lịch sử giao dịch ví</Text>
+                <Text style={[styles.sectionCount, { color: theme.lilacText }]}>{transactions.length} giao dịch</Text>
               </View>
               {transactions.length === 0 ? (
                 <Text style={[styles.muted, { color: theme.textSecondary }]}>Chưa có giao dịch phát sinh.</Text>
@@ -1143,6 +1189,11 @@ export default function App() {
                     >
                       <View style={{ flex: 1, paddingRight: 10 }}>
                         <Text style={[styles.itemTitle, { color: theme.text }]}>{t.description}</Text>
+                        {!!t.topup_request_id && (
+                          <Text selectable style={[styles.muted, { color: theme.textSecondary }]}>
+                            {topupReference(t.topup_request_id)}
+                          </Text>
+                        )}
                         <Text style={[styles.muted, { color: theme.textSecondary }]}>{t.created_at}</Text>
                       </View>
                       <Text
@@ -1163,37 +1214,50 @@ export default function App() {
         )}
       </ScrollView>
 
+      <TopupFlow
+        visible={showTopup}
+        theme={theme}
+        onClose={() => setShowTopup(false)}
+        onSubmit={handleTopup}
+        onShowHistory={() => setTab("history")}
+      />
+
       {/* Bottom Tab Bar */}
       <View style={[styles.tabBar, { backgroundColor: theme.surface, borderTopColor: theme.border }]}>
-        {[
-          { id: "parking", label: "Bãi xe" },
-          { id: "wallet", label: "Ví & Thẻ" },
-          { id: "history", label: "Lịch sử" },
-        ].map((item) => {
-          const active = tab === item.id;
-          return (
-            <TouchableOpacity
-              key={item.id}
-              style={[
-                styles.tabItem,
-                active && { backgroundColor: theme.tabActiveBg, borderWidth: 1, borderColor: theme.border },
-              ]}
-              onPress={() => setTab(item.id)}
-              activeOpacity={0.8}
-            >
-              <NavIcon type={item.id} active={active} theme={theme} />
-              <Text
+        <View style={[styles.frame, styles.tabRow]} accessibilityRole="tablist">
+          {[
+            { id: "parking", label: "Bãi xe", tint: theme.lilacBg, color: theme.lilacText },
+            { id: "wallet", label: "Ví & Thẻ", tint: theme.emeraldBg, color: theme.emeraldText },
+            { id: "history", label: "Lịch sử", tint: theme.peachBg, color: theme.peachText },
+          ].map((item) => {
+            const active = tab === item.id;
+            const color = active ? item.color : theme.textMuted;
+            return (
+              <TouchableOpacity
+                key={item.id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
                 style={[
-                  styles.tabText,
-                  { color: active ? theme.text : theme.textMuted },
-                  active && { fontWeight: "800" },
+                  styles.tabItem,
+                  active && { backgroundColor: item.tint },
                 ]}
+                onPress={() => setTab(item.id)}
+                activeOpacity={0.8}
               >
-                {item.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+                <NavIcon type={item.id} color={color} />
+                <Text
+                  style={[
+                    styles.tabText,
+                    { color },
+                    active && { fontWeight: "800" },
+                  ]}
+                >
+                  {item.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -1201,24 +1265,24 @@ export default function App() {
 
 const cardShadow = Platform.select({
   ios: {
-    shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.06,
-    shadowRadius: 14,
+    shadowColor: "#422B66",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.07,
+    shadowRadius: 10,
   },
   android: {
-    elevation: 3,
+    elevation: 2,
   },
   default: {
-    boxShadow: "0px 6px 18px rgba(15, 23, 42, 0.06)",
+    boxShadow: "0px 4px 14px rgba(66, 43, 102, 0.07)",
   },
 });
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  frame: { width: "100%", maxWidth: 640, alignSelf: "center" },
 
   /* Login */
-  loginSafe: { flex: 1 },
   loginScroll: {
     flexGrow: 1,
     justifyContent: "center",
@@ -1232,46 +1296,44 @@ const styles = StyleSheet.create({
   },
   loginThemeBtn: {
     alignSelf: "flex-end",
-    backgroundColor: "rgba(255,255,255,0.1)",
     borderWidth: 1,
-    borderColor: "rgba(212, 175, 55, 0.45)",
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    minHeight: 44,
+    justifyContent: "center",
     borderRadius: 20,
     marginBottom: 8,
   },
   loginThemeBtnText: {
-    color: PALETTE.goldLight,
     fontSize: 12,
     fontWeight: "700",
   },
   loginBrandHeader: {
-    alignItems: "center",
-    marginBottom: 22,
+    borderWidth: 1,
+    borderRadius: 22,
+    padding: 16,
+    marginBottom: 12,
   },
+  loginBrandRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   loginBrandTag: {
-    color: PALETTE.gold,
-    fontSize: 11,
+    flex: 1,
+    minWidth: 0,
+    fontSize: 13,
     fontWeight: "800",
-    letterSpacing: 1.8,
-    marginTop: 14,
   },
   loginTitle: {
-    color: "#FFFFFF",
     fontSize: 25,
     fontWeight: "800",
-    marginTop: 6,
+    marginTop: 10,
     letterSpacing: -0.3,
   },
   loginSubtitle: {
-    color: "#94A3B8",
     fontSize: 13,
-    textAlign: "center",
     marginTop: 5,
   },
   loginCard: {
+    borderWidth: 1,
     borderRadius: 20,
-    padding: 20,
+    padding: 16,
     ...cardShadow,
   },
   authSwitchRow: {
@@ -1329,7 +1391,7 @@ const styles = StyleSheet.create({
     padding: 10,
     marginBottom: 12,
   },
-  luxuryBtn: {
+  primaryBtn: {
     borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 16,
@@ -1337,21 +1399,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: 4,
   },
-  luxuryBtnText: {
+  primaryBtnText: {
     fontSize: 14.5,
     fontWeight: "800",
     letterSpacing: 0.3,
   },
-  outlineGoldBtn: {
-    borderWidth: 1.2,
-    borderColor: PALETTE.gold,
+  demoBtn: {
+    borderWidth: 1,
     borderRadius: 12,
     paddingVertical: 13,
     paddingHorizontal: 16,
     alignItems: "center",
     marginTop: 10,
   },
-  outlineGoldBtnText: {
+  demoBtnText: {
     fontSize: 13.5,
     fontWeight: "700",
   },
@@ -1361,98 +1422,71 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
 
-  /* Header - chống che/chồng lấn chữ */
   header: {
-    paddingHorizontal: 14,
-    paddingTop: Platform.OS === "android" ? 28 : 10,
-    paddingBottom: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     flexDirection: "row",
-    justifyContent: "space-between",
+    flexWrap: "wrap",
     alignItems: "center",
-    borderBottomWidth: 1,
+    columnGap: 10,
+    rowGap: 7,
   },
   brandRow: {
     flexDirection: "row",
     alignItems: "center",
     flex: 1,
     minWidth: 0,
-    marginRight: 8,
+    gap: 10,
   },
-  brandTextCol: {
-    flex: 1,
-    minWidth: 0,
-    marginLeft: 10,
-  },
-  title: { fontSize: 17, fontWeight: "800", letterSpacing: -0.2 },
+  title: { flex: 1, fontSize: 19, fontWeight: "800", letterSpacing: -0.2 },
   memberMetaRow: {
+    width: "100%",
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    marginTop: 3,
-    gap: 6,
+    gap: 7,
   },
   subtitle: {
-    flexShrink: 1,
-    fontSize: 12,
-    fontWeight: "600",
+    maxWidth: "100%",
+    fontSize: 14,
+    fontWeight: "700",
   },
   platePill: {
-    flexShrink: 0,
+    maxWidth: "100%",
     borderWidth: 1,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 6,
   },
   platePillText: { fontSize: 10.5, fontWeight: "800" },
-  headerActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    flexShrink: 0,
-  },
-  themeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  themeBtnText: { fontSize: 16, fontWeight: "700" },
   configBtn: {
     paddingHorizontal: 11,
-    height: 36,
+    minHeight: 44,
     justifyContent: "center",
     borderRadius: 10,
     borderWidth: 1,
-  },
-  configBtnActive: {
-    backgroundColor: PALETTE.obsidian,
-    borderColor: PALETTE.gold,
   },
   configBtnText: { fontSize: 12, fontWeight: "700" },
 
-  configDrawer: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-  },
+  configDrawer: { borderBottomWidth: 1 },
+  configContent: { padding: 16, gap: 10 },
+  configAction: { flex: 1, marginTop: 0, alignSelf: "stretch", justifyContent: "center" },
   themeSwitchRow: {
     flexDirection: "row",
+    gap: 8,
     alignItems: "center",
     justifyContent: "space-between",
-    paddingBottom: 12,
-    borderBottomWidth: 1,
   },
-  themeSwitchTitle: { fontSize: 14, fontWeight: "800", marginBottom: 2 },
+  themeSwitchTitle: { flex: 1, fontSize: 14, fontWeight: "800" },
 
-  scroll: { flex: 1, paddingHorizontal: 16 },
+  scroll: { flex: 1, ...Platform.select({ web: { overscrollBehaviorY: "none" } }) },
+  scrollContent: { paddingHorizontal: 16, paddingVertical: 14, gap: 12 },
 
   /* Cards & Common */
   card: {
     borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 14,
+    borderRadius: 19,
+    padding: 14,
     ...cardShadow,
   },
   label: {
@@ -1477,7 +1511,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     alignItems: "center",
   },
-  dangerBtnText: { fontSize: 14, fontWeight: "800" },
+  dangerBtnText: { fontSize: 14, fontWeight: "800", textAlign: "center" },
   errorBanner: {
     borderBottomWidth: 1,
     paddingVertical: 9,
@@ -1486,63 +1520,68 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 12.5, fontWeight: "600", textAlign: "center" },
 
   /* Tab 1: Parking */
-  obsidianHero: {
-    borderRadius: 20,
-    padding: 20,
-    marginBottom: 16,
+  parkingHero: {
+    borderRadius: 22,
+    padding: 14,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(212, 175, 55, 0.35)",
-    ...cardShadow,
   },
-  heroGlowCircle: {
+  heroCircle: {
     position: "absolute",
-    right: -35,
-    top: -35,
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: "rgba(212, 175, 55, 0.12)",
+    right: -16,
+    bottom: -60,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
   },
   heroTopRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 12,
+    gap: 6,
+    marginBottom: 2,
   },
-  heroOverline: {
-    color: PALETTE.gold,
-    fontSize: 11,
+  heroTitle: {
+    flex: 1,
+    fontSize: 23,
     fontWeight: "800",
-    letterSpacing: 1.2,
+    letterSpacing: -0.6,
   },
-  liveBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(16, 185, 129, 0.16)",
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 20,
-    gap: 5,
+  refreshButton: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 10,
+    borderRadius: 11,
   },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: PALETTE.emerald },
-  liveText: { color: "#6EE7B7", fontSize: 10, fontWeight: "800", letterSpacing: 0.5 },
-  heroMetricRow: { flexDirection: "row", alignItems: "baseline", marginBottom: 12 },
-  heroBigNumber: { color: "#FFFFFF", fontSize: 38, fontWeight: "900", letterSpacing: -1 },
-  heroSlash: { color: "#CBD5E1", fontSize: 16, fontWeight: "600" },
+  refreshText: { fontSize: 12, fontWeight: "700" },
+  heroMetricRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 },
+  heroMetric: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 7 },
+  heroBigNumber: { fontSize: 42, fontWeight: "800", letterSpacing: -1.8, fontVariant: ["tabular-nums"] },
+  heroMetricLabel: { fontSize: 13, fontWeight: "700" },
   progressTrack: {
-    height: 6,
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderRadius: 4,
+    height: 7,
+    borderRadius: 5,
     overflow: "hidden",
-    marginBottom: 10,
+    marginBottom: 7,
   },
-  progressFill: {
-    height: "100%",
-    backgroundColor: PALETTE.gold,
-    borderRadius: 4,
+  progressFill: { height: "100%", borderRadius: 5 },
+  heroSubHint: { fontSize: 11.5 },
+  carIllustration: { width: 74, height: 48, flexShrink: 0, transform: [{ rotate: "-8deg" }] },
+  carWindow: {
+    position: "absolute", top: 4, left: 14, width: 43, height: 24, borderWidth: 4,
+    borderColor: "#EE8EA7", borderTopLeftRadius: 12, borderTopRightRadius: 16, backgroundColor: "#DBF5FA",
   },
-  heroSubHint: { color: "#94A3B8", fontSize: 11.5 },
+  carBody: {
+    position: "absolute", top: 19, left: 3, right: 3, height: 23, borderRadius: 9, borderTopRightRadius: 14,
+    borderBottomWidth: 3, borderBottomColor: "#CB6386", backgroundColor: "#EE8EA7",
+  },
+  carLight: { position: "absolute", top: 25, right: 7, width: 9, height: 6, borderRadius: 4, backgroundColor: "#FFF0BA" },
+  carWheel: {
+    position: "absolute", bottom: 2, width: 15, height: 15, borderRadius: 8, borderWidth: 3,
+    borderColor: "#9282AB", backgroundColor: "#403052",
+  },
+  carRearWheel: { left: 12 },
+  carFrontWheel: { right: 11 },
 
   sectionHeaderRow: {
     flexDirection: "row",
@@ -1553,42 +1592,30 @@ const styles = StyleSheet.create({
   },
   sectionHeading: { fontSize: 15.5, fontWeight: "800" },
   sectionCount: { fontSize: 12, fontWeight: "700" },
-  slotGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", marginBottom: 4 },
+  slotGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 },
   slotCard: {
     borderWidth: 1,
-    borderLeftWidth: 4,
-    borderLeftColor: PALETTE.emerald,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 11,
-    ...cardShadow,
+    borderRadius: 15,
+    padding: 11,
   },
   slotTopBar: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 10,
+    flexWrap: "wrap",
+    gap: 4,
+    marginBottom: 5,
   },
   slotBadge: {
     width: 26,
     height: 26,
     borderRadius: 8,
-    backgroundColor: PALETTE.obsidian,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(212, 175, 55, 0.45)",
   },
-  slotBadgeText: { color: PALETTE.goldLight, fontSize: 12.5, fontWeight: "900" },
-  slotReadyPill: {
-    borderWidth: 1,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  slotReadyText: { fontSize: 9.5, fontWeight: "800" },
+  slotBadgeText: { fontSize: 12.5, fontWeight: "800" },
+  slotReadyText: { fontSize: 11, fontWeight: "700" },
   slotName: { fontSize: 16, fontWeight: "800", marginBottom: 2 },
-  slotDesc: { fontSize: 11.5 },
 
   noSlotCard: { width: "100%", alignItems: "center", paddingVertical: 24 },
   emptyIconCircle: {
@@ -1603,7 +1630,8 @@ const styles = StyleSheet.create({
   mutedCenter: { fontSize: 12.5, textAlign: "center" },
 
   sectionTitle: { fontSize: 15, fontWeight: "800", marginBottom: 4 },
-  priceRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 10 },
+  priceRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 6, paddingVertical: 9 },
+  priceInfo: { flexGrow: 1, flexShrink: 1 },
   priceName: { fontSize: 14, fontWeight: "700", marginBottom: 2 },
   priceBadge: {
     borderWidth: 1,
@@ -1615,105 +1643,77 @@ const styles = StyleSheet.create({
   divider: { height: 1 },
   muted: { fontSize: 12 },
 
-  /* Tab 2: VIP Wallet Card */
-  vipCard: {
+  /* Wallet and RFID */
+  walletSummary: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 12 },
+  walletBalance: { flexGrow: 1, flexShrink: 1 },
+  walletLabel: { fontSize: 13, fontWeight: "700" },
+  walletAmount: { fontSize: 30, letterSpacing: -0.7, fontWeight: "900", marginTop: 2 },
+  walletAction: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, justifyContent: "center" },
+  walletActionText: { fontSize: 14, fontWeight: "800", textAlign: "center" },
+  rfidCard: {
     borderRadius: 22,
-    padding: 20,
-    marginBottom: 14,
+    padding: 17,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(212, 175, 55, 0.45)",
-    ...cardShadow,
   },
-  vipCardDeco1: {
+  rfidRing: {
     position: "absolute",
-    right: -40,
-    top: -40,
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: "rgba(212, 175, 55, 0.10)",
+    right: -66,
+    top: -54,
+    width: 184,
+    height: 184,
+    borderRadius: 92,
+    borderWidth: 14,
   },
-  vipCardDeco2: {
-    position: "absolute",
-    left: -30,
-    bottom: -50,
-    width: 130,
-    height: 130,
-    borderRadius: 65,
-    backgroundColor: "rgba(16, 185, 129, 0.08)",
-  },
-  vipTopRow: {
+  rfidTopRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    flexWrap: "wrap",
     alignItems: "center",
-    marginBottom: 20,
+    gap: 8,
+    marginBottom: 12,
   },
+  rfidTitle: { fontSize: 14, fontWeight: "800", flexGrow: 1, flexShrink: 1 },
   chipOuter: {
     width: 40,
     height: 28,
     borderRadius: 6,
-    backgroundColor: "#E5C158",
+    backgroundColor: "#F6C9A4",
     borderWidth: 1,
-    borderColor: "#B8860B",
+    borderColor: "#B77C5C",
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
   },
-  chipLineH: { position: "absolute", width: "100%", height: 1, backgroundColor: "rgba(15, 23, 42, 0.3)" },
-  chipLineV: { position: "absolute", height: "100%", width: 1, backgroundColor: "rgba(15, 23, 42, 0.3)" },
+  chipLineH: { position: "absolute", width: "100%", height: 1, backgroundColor: "#BA8564" },
+  chipLineV: { position: "absolute", height: "100%", width: 1, backgroundColor: "#BA8564" },
   chipCore: {
     width: 14,
     height: 12,
     borderRadius: 3,
     borderWidth: 1,
-    borderColor: "rgba(15, 23, 42, 0.45)",
-    backgroundColor: "#F3E5AB",
+    borderColor: "#BA8564",
+    backgroundColor: "#FFE5CC",
   },
   cardStatusPill: {
-    backgroundColor: "rgba(16, 185, 129, 0.18)",
     borderWidth: 1,
-    borderColor: "rgba(16, 185, 129, 0.45)",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 20,
   },
-  cardStatusLocked: {
-    backgroundColor: "rgba(225, 29, 72, 0.22)",
-    borderColor: "rgba(244, 63, 94, 0.55)",
-  },
-  cardStatusText: { color: "#6EE7B7", fontSize: 10, fontWeight: "800", letterSpacing: 0.6 },
-  vipBalanceLabel: { color: "#94A3B8", fontSize: 10.5, fontWeight: "800", letterSpacing: 1.2 },
-  vipBalanceValue: { color: "#FFFFFF", fontSize: 30, fontWeight: "900", marginTop: 4, marginBottom: 20 },
-  vipFooterRow: {
+  cardStatusText: { fontSize: 11, fontWeight: "700" },
+  rfidIdentity: { marginBottom: 13 },
+  rfidName: { fontSize: 22, fontWeight: "800", marginTop: 2, marginBottom: 10 },
+  rfidCode: { fontSize: 16, fontWeight: "700", marginTop: 2 },
+  rfidFooterRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
+    flexWrap: "wrap",
+    gap: 10,
     borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.12)",
     paddingTop: 12,
   },
-  vipMetaLabel: { color: "#94A3B8", fontSize: 9.5, fontWeight: "700", letterSpacing: 0.8 },
-  vipMetaValue: { color: PALETTE.goldLight, fontSize: 13, fontWeight: "800", marginTop: 2 },
-  vipRfidCode: { color: "#E2E8F0", fontSize: 13, fontWeight: "700", marginTop: 2, letterSpacing: 0.6 },
-
-  topupBtnPrimary: {
-    flex: 1,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: PALETTE.gold,
-  },
-  topupBtnPrimaryText: { fontSize: 14, fontWeight: "800" },
-  topupBtnSecondary: {
-    flex: 1,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: "center",
-    borderWidth: 1,
-  },
-  topupBtnSecondaryText: { fontSize: 14, fontWeight: "800" },
+  rfidMeta: { flexGrow: 1, flexShrink: 1 },
+  rfidMetaLabel: { fontSize: 11.5, fontWeight: "700" },
+  rfidMetaValue: { fontSize: 13, fontWeight: "700", marginTop: 2 },
 
   lockRow: { flexDirection: "row", alignItems: "center" },
   lockIconBox: {
@@ -1723,14 +1723,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  lockIconText: { fontSize: 17, fontWeight: "800" },
 
   /* Tab 3: History */
-  sectionHeaderInline: {
+  historyHeading: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    flexWrap: "wrap",
     alignItems: "center",
+    gap: 7,
+    padding: 9,
+    borderRadius: 12,
     marginBottom: 10,
   },
+  historyTitle: { flexGrow: 1, flexShrink: 1, fontSize: 14, fontWeight: "800" },
   listItem: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -1738,18 +1743,18 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
   },
-  itemTopRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 3 },
+  itemTopRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 3 },
   itemTitle: { fontSize: 13.5, fontWeight: "800" },
   statusTag: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
   statusTagText: { fontSize: 10.5, fontWeight: "700" },
   feeText: { fontSize: 13.5, fontWeight: "800" },
 
   /* Bottom Tab Bar */
-  tabBar: {
+  tabBar: { borderTopWidth: 1 },
+  tabRow: {
     flexDirection: "row",
-    borderTopWidth: 1,
     paddingTop: 8,
-    paddingBottom: Platform.OS === "ios" ? 10 : 9,
+    paddingBottom: 8,
     paddingHorizontal: 14,
     gap: 8,
   },

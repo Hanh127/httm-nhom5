@@ -40,7 +40,7 @@ Khi chạy, backend tự động tạo database `smart_parking` (6 bảng) và d
 
 ## 2. Chạy App Mobile Khách hàng (`app_khach_hang`)
 
-### Cài thư viện (chỉ làm lần đầu)
+### Cài thư viện lần đầu hoặc sau khi đổi SDK
 ```powershell
 Set-Location .\app_khach_hang
 npm install
@@ -59,8 +59,8 @@ npm install
   ```
   Các lệnh nhanh khác trong `package.json`: `npm run android`, `npm run ios`, `npm run web`.
 
-- Quét mã QR bằng app **Expo Go** trên điện thoại (cùng Wi-Fi với laptop).
-- Trong app bấm **Kết nối**, nhập `http://<IP-LAN-laptop>:8000` (hoặc `http://10.0.2.2:8000` nếu chạy Android Emulator) và mã thành viên (mặc định `24050094`).
+- Dùng **Expo Go hỗ trợ Expo SDK 58**. Kết nối điện thoại và laptop cùng Wi-Fi rồi quét mã QR mới trong terminal.
+- Nếu cần nhập địa chỉ máy chủ thủ công, mở **Cấu hình máy chủ** ở màn hình đăng nhập và nhập `http://<IP-LAN-laptop>:8000` hoặc `http://10.0.2.2:8000` trên Android Emulator.
 
 ---
 

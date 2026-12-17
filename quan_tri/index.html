@@ -3,582 +3,490 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quản Trị Bãi Đỗ Xe · Executive Dashboard</title>
+  <title>Quản trị · Bãi Xe Ngoài Trời</title>
   <style>
-    :root {
-      --bg: #070c17;
-      --sidebar: #0b1222;
-      --card: rgba(16, 25, 45, 0.88);
-      --card-2: #152039;
-      --border: rgba(148, 163, 184, 0.16);
-      --ink: #f1f5f9;
-      --muted: #94a3b8;
-      --blue: #4f9cf9;
-      --gold: #eab354;
-      --purple: #6366f1;
-      --green: #22c55e;
-      --red: #ef4444;
-    }
-    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
-    body {
-      margin: 0;
-      background:
-        radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.10) 0%, transparent 40%),
-        radial-gradient(circle at 85% 10%, rgba(234, 179, 84, 0.08) 0%, transparent 35%),
-        var(--bg);
-      color: var(--ink);
-      min-height: 100vh;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .layout {
-      display: grid;
-      grid-template-columns: 235px 1fr;
-      min-height: 100vh;
-    }
-
-    /* Sidebar trái */
-    .sidebar {
-      background: linear-gradient(180deg, #0c1426 0%, #080d1a 100%);
-      border-right: 1px solid var(--border);
-      padding: 18px 12px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      position: sticky;
-      top: 0;
-      height: 100vh;
-    }
-    .nav-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-    .tab-btn {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid transparent;
-      border-radius: 10px;
-      padding: 11px 13px;
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.16s ease;
-    }
-    .tab-left { display: flex; align-items: center; gap: 11px; }
-    .tab-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--ink); }
-    .tab-btn.active {
-      background: linear-gradient(90deg, rgba(234, 179, 84, 0.16), rgba(79, 156, 249, 0.08));
-      color: #fff;
-      border-color: rgba(234, 179, 84, 0.35);
-      box-shadow: inset 3px 0 0 var(--gold);
-    }
-    .tab-btn.active svg { color: var(--gold); }
-    .nav-badge {
-      background: var(--red);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 999px;
-      display: none;
-    }
-    .sidebar-foot {
-      padding: 14px 10px 4px;
-      border-top: 1px solid var(--border);
-    }
-    .slogan {
-      font-style: italic;
-      font-size: 12.5px;
-      color: #e2c07d;
-      line-height: 1.45;
-      margin-bottom: 10px;
-    }
-    .conn-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
-      color: #6ee7b7;
-    }
-    .conn-pill.err { color: #fca5a5; }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-
-    /* Nội dung phải */
-    .main { padding: 18px 22px 26px; width: 100%; max-width: 1400px; }
-
-    .hero {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      background: linear-gradient(120deg, rgba(16, 28, 52, 0.95) 0%, rgba(22, 38, 68, 0.78) 60%, rgba(30, 41, 59, 0.85) 100%);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px 22px;
-      margin-bottom: 16px;
-    }
-    .hero-title { font-size: 16px; font-weight: 600; color: #f8fafc; }
-    .hero-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
-    .hero-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    select, input {
-      background: #0b1222;
-      color: var(--ink);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 11px;
-      font-size: 12.5px;
-      outline: none;
-    }
-    .btn {
-      background: linear-gradient(135deg, #3b82f6, #2563eb);
-      color: #fff;
-      border: 0;
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    /* 4 KPI cards */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin-bottom: 16px;
-    }
-    .kpi {
-      position: relative;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px 18px;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      overflow: hidden;
-    }
-    .kpi-ico {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      font-weight: 800;
-      font-size: 20px;
-    }
-    .ico-blue { background: radial-gradient(circle at 30% 30%, #3b82f6, #1d4ed8); color: #fff; box-shadow: 0 0 18px rgba(59, 130, 246, 0.35); }
-    .ico-gold { background: radial-gradient(circle at 30% 30%, #f59e0b, #92400e); color: #fff; box-shadow: 0 0 18px rgba(245, 158, 11, 0.3); }
-    .ico-purple { background: radial-gradient(circle at 30% 30%, #818cf8, #4338ca); color: #fff; box-shadow: 0 0 18px rgba(99, 102, 241, 0.35); }
-    .ico-green { background: radial-gradient(circle at 30% 30%, #34d399, #047857); color: #fff; box-shadow: 0 0 18px rgba(16, 185, 129, 0.35); }
-
-    .kpi-body { position: relative; z-index: 1; flex: 1; min-width: 0; }
-    .kpi-val { font-size: 22px; font-weight: 800; color: #fff; line-height: 1.15; }
-    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 3px; }
-    .kpi-delta { font-size: 11.5px; font-weight: 700; color: #4ade80; margin-top: 5px; }
-    .kpi-spark {
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      width: 110px;
-      height: 42px;
-      opacity: 0.55;
-      pointer-events: none;
-    }
-    .cap-track {
-      margin-top: 8px;
-      height: 6px;
-      background: #1e293b;
-      border-radius: 999px;
-      overflow: hidden;
-      width: 110px;
-    }
-    .cap-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #22c55e, #4ade80);
-      border-radius: 999px;
-      transition: width 0.35s ease;
-    }
-
-    /* Dashboard grid */
-    .dash-grid {
-      display: grid;
-      grid-template-columns: 1.55fr 1fr;
-      gap: 16px;
-    }
-    .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px 18px;
-    }
-    .card-head {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .card-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 15px;
-      font-weight: 700;
-      color: #f8fafc;
-    }
-    .link-btn {
-      background: transparent;
-      border: 0;
-      color: #e2c07d;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      padding: 0;
-    }
-    .pill-group {
-      display: inline-flex;
-      background: #0b1222;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 3px;
-      gap: 2px;
-    }
-    .pill-btn {
-      background: transparent;
-      border: 0;
-      color: var(--muted);
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-    .pill-btn.active { background: #1e3a5f; color: #fff; }
-
-    .legend-inline {
-      display: flex;
-      justify-content: flex-end;
-      gap: 14px;
-      font-size: 11.5px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .legend-inline span { display: inline-flex; align-items: center; gap: 5px; }
-    .dot-sm { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-
-    .donut-wrap {
-      display: flex;
-      align-items: center;
-      justify-content: space-around;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .donut-legend { display: flex; flex-direction: column; gap: 12px; min-width: 145px; }
-    .dl-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; gap: 12px; }
-    .dl-left { display: flex; align-items: center; gap: 7px; color: var(--muted); }
-
-    .rev-big {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      margin-bottom: 6px;
-    }
-    .rev-big strong { font-size: 23px; font-weight: 800; color: #fff; }
-    .rev-big span { font-size: 12px; font-weight: 700; color: #4ade80; }
-
-    /* Tables */
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th {
-      text-align: left;
-      padding: 9px 10px;
-      color: var(--muted);
-      font-weight: 600;
-      border-bottom: 1px solid var(--border);
-      white-space: nowrap;
-    }
-    td {
-      padding: 10px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
-      white-space: nowrap;
-    }
-    tbody tr:last-child td { border-bottom: 0; }
-    tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
-
-    .status-pill {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .st-ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
-    .st-wait { background: rgba(59, 130, 246, 0.16); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.3); }
-    .st-err { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
-
-    .alert-list { display: flex; flex-direction: column; gap: 12px; }
-    .alert-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
-    }
-    .alert-item:last-child { border-bottom: 0; padding-bottom: 0; }
-    .alert-left { display: flex; gap: 10px; align-items: flex-start; }
-    .alert-ico {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      font-weight: 800;
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-    .a-danger { background: rgba(239, 68, 68, 0.2); color: #f87171; }
-    .a-info { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
-    .alert-title { font-size: 12.5px; font-weight: 600; color: #f1f5f9; }
-    .alert-time { font-size: 11px; color: var(--muted); white-space: nowrap; }
-
-    .tab-pane { display: none; }
-    .tab-pane.active { display: block; }
-
-    @media (max-width: 1060px) { .dash-grid { grid-template-columns: 1fr; } }
-    @media (max-width: 860px) {
-      .layout { grid-template-columns: 1fr; }
-      .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
-      .nav-list { flex-direction: row; flex-wrap: wrap; }
-      .tab-btn { width: auto; }
-    }
+  #owner-finance {
+    --canvas: light-dark(#f3f1eb, #f0ede5);
+    --paper: #fdfbf6;
+    --ink: #202c27;
+    --muted: #5b635b;
+    --rule: #e0dbce;
+    --forest: light-dark(#19322a, #172c25);
+    --night: light-dark(#14251f, #111f1a);
+    --white: #faf4e5;
+    --subtle: #c6cdc2;
+    --champagne: #ebcd91;
+    --gold-ink: #694a22;
+    --collection-sage: #536b60;
+    --collection-brass: #ac7e39;
+    --chart-rule: #ffffff25;
+    --green: #c4e7d1;
+    color: var(--ink);
+    background: var(--canvas);
+    border: 1px solid #304238;
+    border-radius: 17px;
+    overflow: hidden;
+    color-scheme: light dark;
+    font: 500 13px/1.42 "Segoe UI", system-ui, sans-serif;
+  }
+  #owner-finance * { box-sizing: border-box; }
+  #owner-finance [hidden] { display: none !important; }
+  #owner-finance h1, #owner-finance h2, #owner-finance h3, #owner-finance p, #owner-finance dl, #owner-finance dd { margin: 0; }
+  #owner-finance button { font: inherit; cursor: pointer; }
+  #owner-finance button:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+  #owner-finance .owner-serif { font-family: Cambria, "Times New Roman", serif; font-weight: 500; }
+  #owner-finance .owner-rail {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; min-width: 0; gap: 9px 18px;
+    padding: 10px clamp(12px, 2.6vw, 26px); background: var(--night); color: var(--white);
+  }
+  #owner-finance .owner-brand { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; min-width: 0; }
+  #owner-finance .owner-emblem {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--champagne);
+    border: 1px solid #a98d60; background: #27392c; box-shadow: inset 0 0 0 2px #182b23;
+    font-size: 22px; line-height: 1;
+  }
+  #owner-finance .owner-brand strong { display: block; color: var(--white); font-size: 19px; line-height: 1.15; letter-spacing: -.03em; }
+  #owner-finance .owner-brand small { display: block; margin-top: 2px; color: var(--subtle); font-size: 11px; }
+  #owner-finance .owner-nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  #owner-finance .owner-nav button {
+    display: flex; align-items: center; gap: 7px; padding: 8px 10px; min-height: 42px; border: 1px solid transparent;
+    border-radius: 7px; background: transparent; color: #dbded5; text-align: left; white-space: nowrap;
+  }
+  #owner-finance .owner-nav button:hover { background: #ffffff12; }
+  #owner-finance .owner-nav button[aria-pressed="true"] { border-color: #7a714f; background: #2d4134; color: #f4dcab; }
+  #owner-finance .owner-main { min-width: 0; }
+  #owner-finance .owner-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px;
+    padding: 16px clamp(12px, 2.6vw, 26px) 8px; min-height: 62px;
+  }
+  #owner-finance .owner-header h1 { color: var(--ink); font-size: clamp(25px, 3.7vw, 37px); letter-spacing: -.045em; line-height: 1.16; }
+  #owner-finance .owner-main-content { display: grid; gap: 13px; padding: 5px clamp(11px, 2.6vw, 26px) 21px; }
+  #owner-finance .owner-feature {
+    display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.42fr); gap: clamp(12px, 2.4vw, 23px);
+    padding: clamp(13px, 2.55vw, 25px); min-width: 0; border-radius: 14px; color: var(--white);
+    background: radial-gradient(ellipse at 9% 4%, #425342 0%, transparent 66%), var(--forest);
+    border: 1px solid #4a5847;
+  }
+  #owner-finance .owner-intro { align-self: center; min-width: 0; padding: 4px 0; }
+  #owner-finance .owner-intro h2 { color: var(--champagne); font-size: 13px; font-weight: 700; letter-spacing: .05em; }
+  #owner-finance .owner-amount {
+    display: flex; align-items: baseline; gap: 7px;
+    margin: 8px 0 7px; font-size: clamp(34px, 5.85vw, 62px); color: var(--white); letter-spacing: -.07em;
+    line-height: 1; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap;
+  }
+  #owner-finance .owner-amount small { font: 650 .41em/1 "Segoe UI", system-ui, sans-serif; color: var(--champagne); letter-spacing: 0; }
+  #owner-finance .owner-date { color: var(--subtle); font-size: 12px; }
+  #owner-finance .owner-comparison {
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; margin-top: 16px; padding-top: 10px;
+    border-top: 1px solid #f3dfb037; color: var(--subtle); font-size: 11px;
+  }
+  #owner-finance .owner-comparison strong {
+    display: inline-block; padding: 2px 7px; border-radius: 4px; background: #84c69a21;
+    color: var(--green); font-size: 13px; font-weight: 750;
+  }
+  #owner-finance .owner-comparison strong[data-direction="down"] { color: #f5ceb9; background: #e28d6425; }
+  #owner-finance .owner-chart { min-width: 0; padding-left: clamp(10px, 2vw, 19px); border-left: 1px solid #f3dfb037; }
+  #owner-finance .owner-chart-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; margin-bottom: 9px;
+  }
+  #owner-finance .owner-chart-head h3 { color: var(--white); font-size: 13px; font-weight: 730; }
+  #owner-finance .owner-ranges { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 2px; border: 1px solid #f3dfb037; border-radius: 6px; }
+  #owner-finance .owner-ranges button {
+    padding: 3px 7px; min-height: 30px; border: 1px solid transparent; border-radius: 4px; background: transparent;
+    color: var(--white); font-size: 11px; white-space: nowrap;
+  }
+  #owner-finance .owner-ranges button[aria-pressed="true"] { background: var(--champagne); border-color: var(--champagne); color: #292218; font-weight: 750; }
+  #owner-finance .owner-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; }
+  #owner-finance .owner-scale {
+    display: flex; flex-direction: column; justify-content: space-between; align-items: end;
+    margin-bottom: 25px; color: var(--subtle); font-size: 9px; white-space: nowrap;
+  }
+  #owner-finance .owner-bars {
+    display: grid; grid-template-columns: repeat(var(--columns, 7), minmax(0, 1fr)); gap: 3px; min-width: 0;
+    background: repeating-linear-gradient(to top, var(--chart-rule) 0 1px, transparent 1px 25%) 0 0 / 100% calc(100% - 25px) no-repeat;
+  }
+  #owner-finance .owner-bar {
+    display: grid; grid-template-rows: minmax(0, 1fr) 25px; border: 0; border-radius: 5px; padding: 0;
+    min-width: 0; height: 150px; background: transparent; color: var(--subtle); text-align: center;
+  }
+  #owner-finance .owner-bar[aria-pressed="true"] { color: var(--white); font-weight: 750; }
+  #owner-finance .owner-bar:hover .owner-bar-fill { background: #b2c7aa; }
+  #owner-finance .owner-bar-track { display: flex; align-items: end; justify-content: center; }
+  #owner-finance .owner-bar-fill {
+    width: 64%; max-width: 34px; height: var(--bar-height); background: #7c9584; border-radius: 4px 4px 0 0;
+  }
+  #owner-finance .owner-bar[aria-pressed="true"] .owner-bar-fill { background: linear-gradient(to top, #ae8444, var(--champagne)); }
+  #owner-finance .owner-bar-label { align-self: center; font-size: 9px; white-space: nowrap; }
+  #owner-finance .owner-chart-inspect {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 5px 8px;
+    padding: 5px 0 0; margin-top: 1px; color: var(--subtle); font-size: 11px;
+  }
+  #owner-finance .owner-chart-inspect strong { color: var(--champagne); font-size: 13px; font-variant-numeric: tabular-nums; }
+  #owner-finance .owner-metrics {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    background: var(--paper); border: 1px solid var(--rule); border-radius: 10px;
+  }
+  #owner-finance .owner-metrics div { min-width: 0; padding: 10px 14px; }
+  #owner-finance .owner-metrics div + div { border-left: 1px solid var(--rule); }
+  #owner-finance .owner-metrics dt { color: var(--muted); font-size: 11px; }
+  #owner-finance .owner-metrics dd { margin-top: 2px; color: var(--ink); font-size: clamp(14px, 2.2vw, 22px); font-weight: 750; font-variant-numeric: tabular-nums; }
+  #owner-finance .owner-details { display: grid; grid-template-columns: minmax(0, .93fr) minmax(0, 1.38fr); gap: 12px; }
+  #owner-finance .owner-panel { min-width: 0; padding: 14px; border: 1px solid var(--rule); border-radius: 11px; background: var(--paper); }
+  #owner-finance .owner-panel h2 { color: var(--ink); font-size: 23px; letter-spacing: -.03em; line-height: 1.2; }
+  #owner-finance .owner-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 9px; margin-bottom: 9px; }
+  #owner-finance .owner-source-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 13px; align-items: center; margin: 8px 0 3px; }
+  #owner-finance .owner-sources {
+    width: 88px; height: 88px; display: grid; place-items: center; border-radius: 50%;
+    background: conic-gradient(var(--collection-brass) var(--wallet-share, 0%), var(--collection-sage) 0%);
+  }
+  #owner-finance .owner-sources > span {
+    display: grid; place-content: center; justify-items: center; width: 68px; height: 68px;
+    border-radius: 50%; background: var(--paper); color: var(--ink);
+  }
+  #owner-finance .owner-sources strong { font-size: 19px; line-height: 1; letter-spacing: -.04em; }
+  #owner-finance .owner-sources small { font-size: 9px; color: var(--muted); }
+  #owner-finance .owner-source-legend div {
+    display: grid; gap: 2px; padding-block: 4px; color: var(--muted); font-size: 11px;
+  }
+  #owner-finance .owner-source-legend dd { color: var(--ink); font-size: 13px; font-weight: 730; font-variant-numeric: tabular-nums; }
+  #owner-finance .owner-source-legend dt { display: inline-flex; align-items: center; gap: 6px; }
+  #owner-finance .owner-swatch { height: 7px; width: 7px; border-radius: 2px; background: var(--collection-brass); }
+  #owner-finance .owner-swatch-cash { background: var(--collection-sage); }
+  #owner-finance .owner-source-foot { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 11px; }
+  #owner-finance .owner-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  #owner-finance .owner-table th { text-align: left; color: var(--muted); font-weight: 650; font-size: 10px; }
+  #owner-finance .owner-table th, #owner-finance .owner-table td { padding: 7px 4px; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+  #owner-finance .owner-table th:last-child, #owner-finance .owner-table td:last-child { text-align: right; }
+  #owner-finance .owner-table td:last-child { font-weight: 750; font-variant-numeric: tabular-nums; }
+  #owner-finance .owner-table tbody tr:last-child td { border-bottom: 0; }
+  #owner-finance .owner-table-time { display: block; color: var(--muted); font-size: 10px; }
+  #owner-finance .owner-payment {
+    display: inline-block; padding: 2px 6px; border-radius: 4px; background: #efe6d2; color: #614624;
+    font-size: 10px; font-weight: 700;
+  }
+  #owner-finance .owner-payment-cash { background: #e6ede6; color: #3b584b; }
+  #owner-finance .owner-filter {
+    display: flex; flex-wrap: wrap; gap: 4px;
+  }
+  #owner-finance .owner-filter button {
+    min-height: 30px; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper);
+    padding: 3px 5px; color: var(--muted); font-size: 10px;
+  }
+  #owner-finance .owner-filter button[aria-pressed="true"] { background: #eee3cb; color: #573f23; border-color: #d6c19c; font-weight: 750; }
+  @media (max-width: 850px) {
+    #owner-finance .owner-feature { grid-template-columns: minmax(0, .95fr) minmax(0, 1.3fr); }
+  }
+  @media (max-width: 665px) {
+    #owner-finance .owner-rail { gap: 5px 10px; }
+    #owner-finance .owner-nav button { padding-inline: 7px; }
+  }
+  @media (max-width: 540px) {
+    #owner-finance .owner-feature, #owner-finance .owner-details { grid-template-columns: 1fr; }
+    #owner-finance .owner-chart { padding: 8px 0 0; border-left: 0; border-top: 1px solid #ffffff27; }
+    #owner-finance .owner-amount { font-size: clamp(37px, 10vw, 54px); }
+    #owner-finance .owner-comparison { margin-top: 7px; padding-top: 5px; }
+    #owner-finance .owner-metrics div { padding: 7px; }
+    #owner-finance .owner-metrics dd { font-size: 13px; }
+    #owner-finance .owner-scale { display: none; }
+    #owner-finance .owner-plot { grid-template-columns: minmax(0, 1fr); }
+    #owner-finance .owner-source-body { gap: 11px; }
+  }
+  @media (pointer: coarse) {
+    #owner-finance .owner-nav button, #owner-finance .owner-ranges button, #owner-finance .owner-filter button { min-height: 44px; }
+  }
+  body {
+    margin: 0;
+    min-width: 0;
+    min-height: 100vh;
+    padding: clamp(8px, 2vw, 24px);
+    background: #eae6dc;
+  }
+  #owner-finance {
+    max-width: 1380px;
+    margin-inline: auto;
+    font-size: 14px;
+  }
+  #owner-finance .owner-header { padding-top: 17px; }
+  #owner-finance .refresh-time { margin-top: 4px; font-size: 11px; color: var(--muted); }
+  #owner-finance .owner-header-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  #owner-finance .owner-header-tools select,
+  #owner-finance .owner-header-tools input {
+    min-height: 36px;
+    min-width: 0;
+    max-width: 100%;
+    border-radius: 6px;
+    border: 1px solid var(--rule);
+    padding: 4px 8px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--ink);
+    background: var(--paper);
+    color-scheme: light;
+  }
+  #owner-finance .owner-header-tools input:focus-visible,
+  #owner-finance .owner-header-tools select:focus-visible { outline: 2px solid var(--collection-sage); outline-offset: 2px; }
+  #owner-finance .conn-pill {
+    display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 4px 8px;
+    border-radius: 999px; background: #e5eee7; color: #315347; font-size: 11px; font-weight: 700;
+  }
+  #owner-finance .conn-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  #owner-finance .conn-pill.pending { background: #f2ead6; color: #6d511f; }
+  #owner-finance .conn-pill.err { background: #f3e1df; color: #882f32; }
+  #owner-finance .link-btn {
+    min-height: 34px; border: 1px solid var(--rule); border-radius: 6px; padding: 5px 8px;
+    background: var(--paper); color: #315347; font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+  #owner-finance .link-btn:hover { background: #edf2ec; }
+  #owner-finance .refresh-btn { min-height: 36px; background: #254235; border-color: #254235; color: var(--white); }
+  #owner-finance .refresh-btn:hover { background: #365446; }
+  #owner-finance .nav-badge {
+    padding: 1px 4px; min-width: 17px; border-radius: 7px; background: #7e413b;
+    color: #fff3e9; font-size: 10px; font-weight: 700; text-align: center;
+  }
+  #owner-finance .owner-comparison strong[data-direction="flat"] { background: #d4c9b124; color: var(--white); }
+  #owner-finance .owner-sources {
+    background: conic-gradient(
+      var(--collection-brass) 0 var(--wallet-share, 0%),
+      var(--collection-sage) var(--wallet-share, 0%) var(--classified-share, 0%),
+      #ddd8cb var(--classified-share, 0%) 100%
+    );
+  }
+  #owner-finance .owner-swatch-other { background: #b4ac9b; }
+  #owner-finance .owner-payment-other { background: #efede5; color: #645f56; }
+  #owner-finance .table-wrap { min-width: 0; overflow-x: auto; }
+  #owner-finance .owner-table:not(.fee-table) th:last-child,
+  #owner-finance .owner-table:not(.fee-table) td:last-child { text-align: left; }
+  #owner-finance .owner-table td:last-child { font-weight: 500; }
+  #owner-finance .owner-table.fee-table td:last-child,
+  #owner-finance .owner-table .money-cell { font-weight: 750; font-variant-numeric: tabular-nums; }
+  #owner-finance .owner-table th, #owner-finance .owner-table td { vertical-align: top; }
+  #owner-finance .owner-table th { font-size: 11px; }
+  #owner-finance .table-wrap:not(:has(.fee-table)) table { min-width: 420px; }
+  #owner-finance #tab-history table { min-width: 680px; }
+  #owner-finance .empty-note { color: var(--muted); padding: 12px 4px; text-align: center; }
+  #owner-finance .section-heading { margin: 3px 0 0; font-size: 24px; letter-spacing: -.03em; }
+  #owner-finance .operation-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #owner-finance .operation-metrics small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+  #owner-finance .cap-track {
+    display: block; width: 100%; max-width: 115px; height: 5px; margin-top: 6px; border-radius: 4px; background: #e9e9de;
+  }
+  #owner-finance #capFill { display: block; width: 0; height: 100%; border-radius: 4px; background: #657f6d; }
+  #owner-finance .operation-details, #owner-finance .activity-details { grid-template-columns: minmax(0, 1.45fr) minmax(0, .8fr); }
+  #owner-finance .legend-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; color: var(--muted); font-size: 11px; }
+  #owner-finance .legend-inline span, #owner-finance .dl-left { display: inline-flex; align-items: center; gap: 6px; }
+  #owner-finance .dot-sm { width: 7px; height: 7px; border-radius: 2px; background: var(--collection-brass); }
+  #owner-finance .traffic-in { background: var(--collection-sage); }
+  #owner-finance .traffic-out { background: var(--collection-brass); }
+  #owner-finance #trafficBarChart svg { display: block; width: 100%; max-height: 215px; }
+  #owner-finance #trafficBarChart text { fill: var(--muted); }
+  #owner-finance .donut-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 8px; }
+  #owner-finance .vehicle-chart {
+    display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%;
+    background: conic-gradient(var(--collection-sage) var(--cars-share), var(--collection-brass) 0);
+  }
+  #owner-finance .vehicle-chart > span {
+    display: grid; place-content: center; text-align: center; width: 68px; height: 68px; border-radius: 50%;
+    background: var(--paper); color: var(--muted); font-size: 11px;
+  }
+  #owner-finance .vehicle-chart strong { color: var(--ink); font-size: 18px; }
+  #owner-finance .donut-legend { min-width: 95px; flex: 1; }
+  #owner-finance .dl-row {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px;
+    border-bottom: 1px solid var(--rule); padding-block: 6px; color: var(--muted); font-size: 12px;
+  }
+  #owner-finance .dl-row:last-child { border-bottom: 0; }
+  #owner-finance .dl-row b { color: var(--ink); }
+  #owner-finance .status-pill {
+    display: inline-block; border-radius: 5px; padding: 2px 6px; font-size: 10px; font-weight: 700;
+    white-space: nowrap; background: #f1eadc; color: #6d511f;
+  }
+  #owner-finance .st-ok { background: #e4eee6; color: #315347; }
+  #owner-finance .st-err { background: #f3e1df; color: #882f32; }
+  #owner-finance .alert-list { display: grid; gap: 2px; }
+  #owner-finance .alert-item { display: flex; align-items: start; gap: 7px; padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: 12px; }
+  #owner-finance .alert-item:last-child { border-bottom: 0; }
+  #owner-finance .alert-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  #owner-finance .alert-time { color: var(--muted); white-space: nowrap; }
+  #owner-finance .stats-summary { margin-bottom: 10px; }
+  @media (max-width: 740px) {
+    #owner-finance .operation-details, #owner-finance .activity-details { grid-template-columns: 1fr; }
+    #owner-finance .operation-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #owner-finance .operation-metrics div:nth-child(odd) { border-left: 0; }
+    #owner-finance .operation-metrics div:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  }
+  @media (max-width: 360px) {
+    body { padding: 0; }
+    #owner-finance { border-radius: 0; }
+    #owner-finance .owner-amount { font-size: 36px; }
+  }
+  @media (pointer: coarse) {
+    #owner-finance .link-btn,
+    #owner-finance .owner-header-tools select,
+    #owner-finance .owner-header-tools input { min-height: 44px; }
+  }
   </style>
 </head>
 <body>
-  <div class="layout">
-    <aside class="sidebar">
-      <div>
-        <nav class="nav-list" role="tablist">
-          <button class="tab-btn active" onclick="switchTab('overview', this)">
-            <span class="tab-left">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-              Tổng quan
-            </span>
-          </button>
-          <button class="tab-btn" onclick="switchTab('stats', this)">
-            <span class="tab-left">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
-              Thống kê
-            </span>
-          </button>
-          <button class="tab-btn" onclick="switchTab('history', this)">
-            <span class="tab-left">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-              Lịch sử hoạt động
-            </span>
-          </button>
-          <button class="tab-btn" onclick="switchTab('cards', this)">
-            <span class="tab-left">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-              Quản lý thẻ
-            </span>
-          </button>
-          <button class="tab-btn" onclick="switchTab('alerts', this)">
-            <span class="tab-left">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-              Thông báo
-            </span>
-            <span class="nav-badge" id="alertBadge">0</span>
-          </button>
-        </nav>
+  <div id="owner-finance">
+    <header class="owner-rail">
+      <div class="owner-brand">
+        <span class="owner-emblem owner-serif" aria-hidden="true">P</span>
+        <div><strong class="owner-serif">Bãi Xe Ngoài Trời</strong><small>Trang quản trị</small></div>
       </div>
+      <nav class="owner-nav" aria-label="Các mục quản trị">
+        <button type="button" class="tab-btn active" data-tab="overview" aria-controls="tab-overview" aria-pressed="true" onclick="switchTab('overview', this)">Doanh thu</button>
+        <button type="button" class="tab-btn" data-tab="stats" aria-controls="tab-stats" aria-pressed="false" onclick="switchTab('stats', this)">Phân tích</button>
+        <button type="button" class="tab-btn" data-tab="history" aria-controls="tab-history" aria-pressed="false" onclick="switchTab('history', this)">Lượt gửi xe</button>
+        <button type="button" class="tab-btn" data-tab="cards" aria-controls="tab-cards" aria-pressed="false" onclick="switchTab('cards', this)">Thẻ &amp; giao dịch</button>
+        <button type="button" class="tab-btn" data-tab="alerts" aria-controls="tab-alerts" aria-pressed="false" onclick="switchTab('alerts', this)">
+          Thông báo <span class="nav-badge" id="alertBadge" hidden>0</span>
+        </button>
+      </nav>
+    </header>
 
-      <div class="sidebar-foot">
-        <div class="slogan">Smart Parking<br/>Giám sát Doanh thu</div>
-        <span id="connPill" class="conn-pill"><span class="dot"></span><span id="connText">Đang kết nối MySQL...</span></span>
-      </div>
-    </aside>
-
-    <main class="main">
-      <div class="hero">
+    <main class="owner-main">
+      <header class="owner-header">
         <div>
-          <div class="hero-title">Chúc một ngày làm việc hiệu quả và thành công.</div>
-          <div class="hero-sub" id="kpiTime">Dữ liệu đồng bộ thời gian thực từ MySQL · Cập nhật: —</div>
+          <h1 class="owner-serif" id="pageHeading">Tổng quan doanh thu</h1>
+          <p class="refresh-time" id="kpiTime">Chưa có thời gian cập nhật</p>
         </div>
-        <div class="hero-actions">
-          <select id="refreshSel" onchange="setAutoRefresh()">
-            <option value="5000" selected>Tự cập nhật: 5s</option>
-            <option value="15000">Tự cập nhật: 15s</option>
+        <div class="owner-header-tools">
+          <span id="connPill" class="conn-pill pending" role="status"><span id="connText">Đang kết nối MySQL…</span></span>
+          <select id="refreshSel" aria-label="Tự động cập nhật" onchange="setAutoRefresh()">
+            <option value="5000" selected>Tự cập nhật: 5 giây</option>
+            <option value="15000">Tự cập nhật: 15 giây</option>
             <option value="0">Tắt tự động</option>
           </select>
-          <button class="btn" onclick="loadAll()">Làm mới</button>
+          <button type="button" class="link-btn refresh-btn" onclick="loadAll()">Làm mới</button>
         </div>
-      </div>
+      </header>
 
-      <div class="kpi-grid">
-        <div class="kpi">
-          <div class="kpi-ico ico-blue">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>
+      <section id="tab-overview" class="owner-main-content tab-pane active" aria-labelledby="pageHeading">
+        <section class="owner-feature" aria-labelledby="revenueHeading">
+          <div class="owner-intro">
+            <h2 id="revenueHeading">Doanh thu giữ xe</h2>
+            <div class="owner-amount owner-serif"><span id="rangeRevenue">—</span><small>đ</small></div>
+            <p class="owner-date" id="rangePeriod">—</p>
+            <p class="owner-comparison">
+              <strong id="rangeGrowth" hidden></strong><span id="rangeComparison">So với kỳ liền trước</span>
+            </p>
           </div>
-          <div class="kpi-body">
-            <div class="kpi-val" id="kpiTurnsToday">0</div>
-            <div class="kpi-label">Xe đã ra vào hôm nay</div>
-            <div class="kpi-delta" id="kpiTurnsSub">↑ Vào: 0 · Ra: 0</div>
-          </div>
-          <svg class="kpi-spark" viewBox="0 0 110 42"><path d="M0,36 Q20,26 38,30 T74,18 T110,8" fill="none" stroke="#4f9cf9" stroke-width="2"/></svg>
-        </div>
-
-        <div class="kpi">
-          <div class="kpi-ico ico-gold">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
-          </div>
-          <div class="kpi-body">
-            <div class="kpi-val" id="kpiCompleted">0</div>
-            <div class="kpi-label">Tổng lượt thu phí</div>
-            <div class="kpi-delta" style="color:#eab354" id="kpiCardsSub">Thẻ hệ thống: 0</div>
-          </div>
-          <svg class="kpi-spark" viewBox="0 0 110 42"><path d="M0,38 Q22,34 45,24 T82,20 T110,10" fill="none" stroke="#eab354" stroke-width="2"/></svg>
-        </div>
-
-        <div class="kpi">
-          <div class="kpi-ico ico-purple">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6"/></svg>
-          </div>
-          <div class="kpi-body">
-            <div class="kpi-val" id="kpiRevToday">0đ</div>
-            <div class="kpi-label">Doanh thu hôm nay</div>
-            <div class="kpi-delta" id="kpiAvgSub">TB: 0đ / lượt</div>
-          </div>
-          <svg class="kpi-spark" viewBox="0 0 110 42"><path d="M0,34 Q28,36 52,26 T88,16 T110,12" fill="none" stroke="#818cf8" stroke-width="2"/></svg>
-        </div>
-
-        <div class="kpi">
-          <div class="kpi-ico ico-green">P</div>
-          <div class="kpi-body">
-            <div class="kpi-val" id="kpiSlots">— / 4</div>
-            <div class="kpi-label">Chỗ trống hiện tại</div>
-            <div class="cap-track"><div class="cap-fill" id="capFill"></div></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 1: TỔNG QUAN -->
-      <div id="tab-overview" class="tab-pane active">
-        <div class="dash-grid">
-          <div class="col">
-            <div class="card">
-              <div class="card-head">
-                <div class="card-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#eab354" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
-                  Thống kê xe ra vào
-                </div>
-                <div class="pill-group" id="rangePills">
-                  <button class="pill-btn" onclick="setRange(7, this)">7 ngày</button>
-                  <button class="pill-btn active" onclick="setRange(10, this)">10 ngày</button>
-                  <button class="pill-btn" onclick="setRange(30, this)">30 ngày</button>
-                </div>
-              </div>
-              <div class="legend-inline">
-                <span><i class="dot-sm" style="background:#4f9cf9"></i> Xe vào</span>
-                <span><i class="dot-sm" style="background:#eab354"></i> Xe ra</span>
-              </div>
-              <div id="trafficBarChart"></div>
-            </div>
-
-            <div class="card">
-              <div class="card-head">
-                <div class="card-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                  Hoạt động gần đây
-                </div>
-                <button class="link-btn" onclick="switchTabByName('history')">Xem tất cả →</button>
-              </div>
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Thời gian</th>
-                      <th>Biển số / Thẻ</th>
-                      <th>Loại xe</th>
-                      <th>Phí</th>
-                      <th>Trạng thái</th>
-                    </tr>
-                  </thead>
-                  <tbody id="recentBody"></tbody>
-                </table>
+          <section class="owner-chart" aria-labelledby="revenueChartHeading">
+            <div class="owner-chart-head">
+              <h3 id="revenueChartHeading">Xu hướng thu phí</h3>
+              <div class="owner-ranges" id="revenueRangePills" role="group" aria-label="Khoảng thời gian doanh thu">
+                <button type="button" data-days="7" aria-pressed="true" onclick="setRevenueRange(7, this)">7 ngày</button>
+                <button type="button" data-days="10" aria-pressed="false" onclick="setRevenueRange(10, this)">10 ngày</button>
+                <button type="button" data-days="30" aria-pressed="false" onclick="setRevenueRange(30, this)">30 ngày</button>
               </div>
             </div>
-          </div>
-
-          <div class="col">
-            <div class="card">
-              <div class="card-head">
-                <div class="card-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#eab354" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
-                  Loại phương tiện
-                </div>
-              </div>
-              <div id="vehicleDonut"></div>
+            <div class="owner-plot">
+              <div class="owner-scale" id="revenueScale" aria-hidden="true"></div>
+              <div class="owner-bars" id="revenueAreaChart" role="group" aria-label="Các cột doanh thu theo thời gian"></div>
             </div>
+            <p class="owner-chart-inspect" aria-live="polite"><span id="revenuePointDate">—</span><strong id="revenuePointAmount">—</strong></p>
+          </section>
+        </section>
 
-            <div class="card">
-              <div class="card-head">
-                <div class="card-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4f9cf9" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
-                  Doanh thu theo thời gian
-                </div>
-                <span style="font-size:11.5px;color:var(--muted)">Tổng tích lũy</span>
-              </div>
-              <div class="rev-big">
-                <strong id="revMonthBig">0đ</strong>
-                <span>↑ Tháng này</span>
-              </div>
-              <div id="revenueAreaChart"></div>
-            </div>
+        <dl class="owner-metrics">
+          <div><dt>Doanh thu hôm nay</dt><dd id="kpiRevToday">—</dd></div>
+          <div><dt>Lượt đã thanh toán trong kỳ</dt><dd id="rangeTurns">—</dd></div>
+          <div><dt>Phí trung bình / lượt trong kỳ</dt><dd id="rangeAverage">—</dd></div>
+        </dl>
 
-            <div class="card">
-              <div class="card-head">
-                <div class="card-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
-                  Cảnh báo &amp; Thông báo
-                </div>
-                <button class="link-btn" onclick="switchTabByName('alerts')">Xem tất cả →</button>
+        <div class="owner-details">
+          <section class="owner-panel" aria-labelledby="sourcesHeading">
+            <h2 class="owner-serif" id="sourcesHeading">Cơ cấu nguồn thu</h2>
+            <div class="owner-source-body">
+              <div class="owner-sources" id="revenueSourceRing" aria-hidden="true">
+                <span><strong id="walletShare">—</strong><small>qua ví</small></span>
               </div>
-              <div class="alert-list" id="recentAlerts"></div>
+              <dl class="owner-source-legend">
+                <div><dt><span class="owner-swatch" aria-hidden="true"></span>Ví thành viên</dt><dd id="rangeWallet">—</dd></div>
+                <div><dt><span class="owner-swatch owner-swatch-cash" aria-hidden="true"></span>Tiền mặt</dt><dd id="rangeCash">—</dd></div>
+                <div id="otherSource" hidden><dt><span class="owner-swatch owner-swatch-other" aria-hidden="true"></span>Chưa phân loại</dt><dd id="rangeOther">—</dd></div>
+              </dl>
             </div>
-          </div>
+            <p class="owner-source-foot">Phí gửi xe đã thanh toán trong kỳ</p>
+          </section>
+          <section class="owner-panel" aria-labelledby="recentPaymentsHeading">
+            <div class="owner-panel-head">
+              <h2 class="owner-serif" id="recentPaymentsHeading">Thu phí gần nhất</h2>
+              <button type="button" class="link-btn" onclick="switchTabByName('cards')">Sổ giao dịch →</button>
+            </div>
+            <div class="table-wrap">
+              <table class="owner-table fee-table">
+                <thead><tr><th scope="col">Biển số / Thẻ</th><th scope="col">Thanh toán</th><th scope="col">Phí gửi</th></tr></thead>
+                <tbody id="recentPaymentsBody"><tr><td colspan="3">Đang tải dữ liệu…</td></tr></tbody>
+              </table>
+            </div>
+          </section>
         </div>
-      </div>
 
-      <!-- TAB 2: THỐNG KÊ DOANH THU CHI TIẾT -->
-      <div id="tab-stats" class="tab-pane">
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">Phân tích doanh thu theo nguồn thu &amp; phương tiện</div>
-          </div>
+        <h2 class="owner-serif section-heading">Vận hành bãi xe</h2>
+        <dl class="owner-metrics operation-metrics">
+          <div><dt>Xe ra vào hôm nay</dt><dd id="kpiTurnsToday">—</dd><small id="kpiTurnsSub">—</small></div>
+          <div><dt>Chỗ trống hiện tại</dt><dd id="kpiSlots">—</dd><span class="cap-track" aria-hidden="true"><span id="capFill"></span></span></div>
+          <div><dt>Tổng lượt thu phí</dt><dd id="kpiCompleted">—</dd><small id="kpiCardsSub">—</small></div>
+          <div><dt>Doanh thu tháng này</dt><dd id="revMonthBig">—</dd><small id="kpiAvgSub">—</small></div>
+        </dl>
+
+        <div class="owner-details operation-details">
+          <section class="owner-panel" aria-labelledby="trafficHeading">
+            <div class="owner-panel-head">
+              <h2 class="owner-serif" id="trafficHeading">Thống kê xe ra vào</h2>
+              <div class="owner-filter" id="rangePills" role="group" aria-label="Khoảng thời gian xe ra vào">
+                <button type="button" class="pill-btn" aria-pressed="false" onclick="setRange(7, this)">7 ngày</button>
+                <button type="button" class="pill-btn active" aria-pressed="true" onclick="setRange(10, this)">10 ngày</button>
+                <button type="button" class="pill-btn" aria-pressed="false" onclick="setRange(30, this)">30 ngày</button>
+              </div>
+            </div>
+            <div class="legend-inline"><span><i class="dot-sm traffic-in"></i>Xe vào</span><span><i class="dot-sm traffic-out"></i>Xe ra</span></div>
+            <div id="trafficBarChart"></div>
+          </section>
+          <section class="owner-panel" aria-labelledby="vehiclesHeading">
+            <h2 class="owner-serif" id="vehiclesHeading">Loại phương tiện</h2>
+            <div id="vehicleDonut"></div>
+          </section>
+        </div>
+
+        <div class="owner-details activity-details">
+          <section class="owner-panel" aria-labelledby="recentHeading">
+            <div class="owner-panel-head">
+              <h2 class="owner-serif" id="recentHeading">Hoạt động gần đây</h2>
+              <button type="button" class="link-btn" onclick="switchTabByName('history')">Xem tất cả →</button>
+            </div>
+            <div class="table-wrap">
+              <table class="owner-table">
+                <thead><tr><th scope="col">Thời gian</th><th scope="col">Biển số / Thẻ</th><th scope="col">Loại xe</th><th scope="col">Phí</th><th scope="col">Trạng thái</th></tr></thead>
+                <tbody id="recentBody"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="owner-panel" aria-labelledby="recentAlertsHeading">
+            <div class="owner-panel-head">
+              <h2 class="owner-serif" id="recentAlertsHeading">Cảnh báo gần đây</h2>
+              <button type="button" class="link-btn" onclick="switchTabByName('alerts')">Xem tất cả →</button>
+            </div>
+            <div class="alert-list" id="recentAlerts"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="tab-stats" class="owner-main-content tab-pane" hidden aria-labelledby="pageHeading">
+        <div class="owner-panel">
+          <div class="owner-panel-head"><h2 class="owner-serif">Nguồn thu và phương tiện</h2></div>
           <div id="statsDetailBox"></div>
         </div>
-      </div>
+      </section>
 
-      <!-- TAB 3: LỊCH SỬ HOẠT ĐỘNG -->
-      <div id="tab-history" class="tab-pane">
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">Lịch sử lượt xe ra / vào</div>
-            <div class="hero-actions">
-              <input id="searchInput" type="text" placeholder="Tìm biển số / mã thẻ..." oninput="loadSessions()" />
-              <select id="statusFilter" onchange="loadSessions()">
+      <section id="tab-history" class="owner-main-content tab-pane" hidden aria-labelledby="pageHeading">
+        <div class="owner-panel">
+          <div class="owner-panel-head">
+            <h2 class="owner-serif">Lịch sử lượt xe ra / vào</h2>
+            <div class="owner-header-tools">
+              <input id="searchInput" type="search" aria-label="Tìm biển số hoặc mã thẻ" placeholder="Tìm biển số / mã thẻ…" oninput="loadSessions()" />
+              <select id="statusFilter" aria-label="Lọc trạng thái gửi xe" onchange="loadSessions()">
                 <option value="all">Tất cả trạng thái</option>
                 <option value="completed">Thành công</option>
                 <option value="parked">Đang gửi</option>
@@ -587,405 +495,462 @@
             </div>
           </div>
           <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Thời gian vào</th>
-                  <th>Thời gian ra</th>
-                  <th>Biển số</th>
-                  <th>Mã thẻ</th>
-                  <th>Loại xe</th>
-                  <th>Phí đỗ</th>
-                  <th>Thanh toán</th>
-                  <th>Trạng thái</th>
-                </tr>
-              </thead>
+            <table class="owner-table">
+              <thead><tr><th scope="col">Thời gian vào</th><th scope="col">Thời gian ra</th><th scope="col">Biển số</th><th scope="col">Mã thẻ</th><th scope="col">Loại xe</th><th scope="col">Phí đỗ</th><th scope="col">Thanh toán</th><th scope="col">Trạng thái</th></tr></thead>
               <tbody id="sessionsBody"></tbody>
             </table>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- TAB 4: QUẢN LÝ THẺ & GIAO DỊCH -->
-      <div id="tab-cards" class="tab-pane">
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">Sổ giao dịch thu phí &amp; Ví thành viên</div>
+      <section id="tab-cards" class="owner-main-content tab-pane" hidden aria-labelledby="pageHeading">
+        <div class="owner-panel">
+          <div class="owner-panel-head">
+            <div><h2 class="owner-serif">Sổ thu phí &amp; ví thành viên</h2><p class="refresh-time">Tối đa 50 giao dịch gần nhất</p></div>
+            <div class="owner-filter" id="transactionFilters" role="group" aria-label="Lọc hình thức giao dịch">
+              <button type="button" aria-pressed="true" onclick="setTransactionFilter('all', this)">Tất cả</button>
+              <button type="button" aria-pressed="false" onclick="setTransactionFilter('parking_fee_wallet', this)">Ví thành viên</button>
+              <button type="button" aria-pressed="false" onclick="setTransactionFilter('parking_fee_cash', this)">Tiền mặt</button>
+              <button type="button" aria-pressed="false" onclick="setTransactionFilter('topup', this)">Nạp ví</button>
+            </div>
           </div>
           <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Thời gian</th>
-                  <th>Mã thẻ</th>
-                  <th>Hình thức</th>
-                  <th>Số tiền</th>
-                  <th>Nội dung</th>
-                </tr>
-              </thead>
+            <table class="owner-table">
+              <thead><tr><th scope="col">Thời gian</th><th scope="col">Mã thẻ</th><th scope="col">Hình thức</th><th scope="col">Số tiền</th><th scope="col">Nội dung</th></tr></thead>
               <tbody id="txBody"></tbody>
             </table>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- TAB 5: THÔNG BÁO -->
-      <div id="tab-alerts" class="tab-pane">
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">Toàn bộ cảnh báo &amp; nhật ký hệ thống</div>
-          </div>
+      <section id="tab-alerts" class="owner-main-content tab-pane" hidden aria-labelledby="pageHeading">
+        <div class="owner-panel">
+          <div class="owner-panel-head"><h2 class="owner-serif">Cảnh báo &amp; nhật ký hệ thống</h2></div>
           <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Thời gian</th>
-                  <th>Nguồn</th>
-                  <th>Mức độ</th>
-                  <th>Nội dung</th>
-                </tr>
-              </thead>
+            <table class="owner-table">
+              <thead><tr><th scope="col">Thời gian</th><th scope="col">Nguồn</th><th scope="col">Mức độ</th><th scope="col">Nội dung</th></tr></thead>
               <tbody id="logsBody"></tbody>
             </table>
           </div>
         </div>
-      </div>
+      </section>
     </main>
   </div>
-
   <script>
-    const API_BASE = (location.port === "8000") ? "" : "http://127.0.0.1:8000";
+    const API_BASE = location.port === "8000" || /^\/quan-tri\/?$/.test(location.pathname) ? "" : "http://127.0.0.1:8000";
+    const integer = new Intl.NumberFormat("vi-VN");
+    const decimal = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
+    const compactChart = matchMedia("(max-width: 500px)");
+    const tabHeadings = {
+      overview: "Tổng quan doanh thu",
+      stats: "Phân tích doanh thu",
+      history: "Lượt gửi xe",
+      cards: "Thẻ & giao dịch",
+      alerts: "Thông báo",
+    };
     let timer = null;
     let currentRange = 10;
+    let revenueRange = 7;
     let cachedOverview = null;
+    let cachedTransactions = [];
+    let transactionFilter = "all";
+    let selectedRevenueDate = null;
+    let revenueChartKey = "";
+    let sessionRequest = 0;
+    let refreshing = false;
 
-    const money = (n) => Number(n || 0).toLocaleString("vi-VN") + "đ";
-    const shortMoney = (n) => {
-      n = Number(n || 0);
-      if (n >= 1000000) return (n / 1000000).toFixed(1).replace(".0", "") + "tr";
-      if (n >= 1000) return Math.round(n / 1000) + "k";
-      return String(n);
-    };
+    const byId = (id) => document.getElementById(id);
+    const n = (value) => Number(value) || 0;
+    const money = (value) => `${integer.format(n(value))} đ`;
+    const vehicleName = (value) => value === "xe_tai" ? "Xe tải" : "Ô tô";
+    const sum = (rows, field) => rows.reduce((total, row) => total + n(row[field]), 0);
+    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[char]);
 
-    function statusPill(st) {
-      if (st === "completed") return '<span class="status-pill st-ok">Thành công</span>';
-      if (st === "parked") return '<span class="status-pill st-wait">Đang gửi</span>';
+    function setText(id, value) {
+      const element = byId(id);
+      const text = String(value);
+      if (element.textContent !== text) element.textContent = text;
+    }
+
+    function paymentName(method) {
+      if (method === "wallet") return "Ví thành viên";
+      if (method === "cash") return "Tiền mặt";
+      return "Chưa phân loại";
+    }
+
+    function paymentBadge(method) {
+      const style = method === "cash" ? "owner-payment-cash" : method === "wallet" ? "" : "owner-payment-other";
+      return `<span class="owner-payment ${style}">${paymentName(method)}</span>`;
+    }
+
+    function shortTime(value) {
+      if (!value) return "—";
+      return `${value.slice(8, 10)}/${value.slice(5, 7)} · ${value.slice(11, 16)}`;
+    }
+
+    function statusPill(status) {
+      if (status === "completed") return '<span class="status-pill st-ok">Thành công</span>';
+      if (status === "parked") return '<span class="status-pill">Đang gửi</span>';
+      if (status === "awaiting_cash") return '<span class="status-pill">Chờ thanh toán</span>';
       return '<span class="status-pill st-err">Cảnh báo</span>';
     }
 
-    async function fetchJson(path) {
-      const res = await fetch(API_BASE + path, { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return res.json();
+    function emptyRow(columns, label = "Chưa có dữ liệu.") {
+      return `<tr><td class="empty-note" colspan="${columns}">${label}</td></tr>`;
     }
 
-    function setRange(days, btn) {
+    async function fetchJson(path) {
+      const response = await fetch(API_BASE + path, { cache: "no-store" });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return response.json();
+    }
+
+    function setPressed(groupId, selected) {
+      for (const button of byId(groupId).querySelectorAll("button")) {
+        button.setAttribute("aria-pressed", String(button === selected));
+      }
+    }
+
+    function setRange(days, button) {
       currentRange = days;
-      document.querySelectorAll("#rangePills .pill-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
+      setPressed("rangePills", button);
       if (cachedOverview) renderTrafficBarChart(cachedOverview.daily_traffic);
     }
 
-    function renderTrafficBarChart(allDays) {
-      const box = document.getElementById("trafficBarChart");
-      const days = (allDays || []).slice(-currentRange);
-      if (!days.length) {
-        box.innerHTML = '<div style="color:#94a3b8;font-size:13px;padding:30px;text-align:center">Chưa có dữ liệu.</div>';
-        return;
-      }
-      const w = 560, h = 210, padL = 36, padR = 12, padT = 16, padB = 30;
-      const plotW = w - padL - padR, plotH = h - padT - padB;
-      const maxVal = Math.max(...days.map(d => Math.max(d.entries, d.exits)), 5);
-      const step = plotW / days.length;
-      const bw = Math.min(18, step * 0.28);
-
-      const grid = [0, 0.5, 1].map(t => {
-        const y = padT + plotH * (1 - t);
-        return `
-          <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(148,163,184,0.14)"/>
-          <text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#94a3b8" font-size="11">${Math.round(maxVal * t)}</text>
-        `;
-      }).join("");
-
-      const bars = days.map((d, i) => {
-        const cx = padL + step * i + step / 2;
-        const hIn = Math.max(4, (d.entries / maxVal) * plotH);
-        const hOut = Math.max(4, (d.exits / maxVal) * plotH);
-        return `
-          <g>
-            <rect x="${cx - bw - 2}" y="${padT + plotH - hIn}" width="${bw}" height="${hIn}" rx="3" fill="url(#gBlue)">
-              <title>${d.day_label}: ${d.entries} xe vào</title>
-            </rect>
-            <rect x="${cx + 2}" y="${padT + plotH - hOut}" width="${bw}" height="${hOut}" rx="3" fill="url(#gGold)">
-              <title>${d.day_label}: ${d.exits} xe ra (${money(d.revenue)})</title>
-            </rect>
-            <text x="${cx}" y="${h - 8}" text-anchor="middle" fill="#94a3b8" font-size="11">${d.day_label}</text>
-          </g>
-        `;
-      }).join("");
-
-      box.innerHTML = `
-        <svg viewBox="0 0 ${w} ${h}" style="width:100%;max-height:220px">
-          <defs>
-            <linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
-            <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f6d365"/><stop offset="100%" stop-color="#c98a1e"/></linearGradient>
-          </defs>
-          ${grid}${bars}
-        </svg>
-      `;
+    function setRevenueRange(days, button) {
+      revenueRange = days;
+      selectedRevenueDate = null;
+      setPressed("revenueRangePills", button);
+      if (cachedOverview) renderRevenue(cachedOverview.daily_revenue);
     }
 
-    function renderVehicleDonut(items) {
-      const box = document.getElementById("vehicleDonut");
-      let oto = 0, tai = 0;
-      (items || []).forEach(it => {
-        if (it.vehicle_type === "xe_tai") tai += Number(it.cnt || 0);
-        else oto += Number(it.cnt || 0);
-      });
-      const total = oto + tai;
-      if (!total) {
-        box.innerHTML = '<div style="color:#94a3b8;font-size:13px;padding:24px;text-align:center">Chưa có dữ liệu.</div>';
-        return;
-      }
-      const r = 50, c = 2 * Math.PI * r;
-      const otoLen = (oto / total) * c;
-      const taiLen = c - otoLen;
-      const otoPct = Math.round((oto / total) * 100);
-      const taiPct = 100 - otoPct;
+    function periodLabel(first, last, year = false) {
+      if (first.day_date === last.day_date) return first.day_label + (year ? `/${last.day_date.slice(0, 4)}` : "");
+      const sameMonth = first.day_date.slice(0, 7) === last.day_date.slice(0, 7);
+      const sameYear = first.day_date.slice(0, 4) === last.day_date.slice(0, 4);
+      const start = sameMonth ? first.day_label.slice(0, 2) : first.day_label;
+      const end = year || !sameYear ? `${last.day_label}/${last.day_date.slice(0, 4)}` : last.day_label;
+      return `${start}${sameYear ? "" : `/${first.day_date.slice(0, 4)}`}–${end}`;
+    }
 
-      box.innerHTML = `
-        <div class="donut-wrap">
-          <svg width="136" height="136" viewBox="0 0 136 136">
-            <circle cx="68" cy="68" r="${r}" fill="none" stroke="#1e293b" stroke-width="18"/>
-            <circle cx="68" cy="68" r="${r}" fill="none" stroke="#4f9cf9" stroke-width="18"
-              stroke-dasharray="${otoLen} ${c}" transform="rotate(-90 68 68)"/>
-            <circle cx="68" cy="68" r="${r}" fill="none" stroke="#eab354" stroke-width="18"
-              stroke-dasharray="${taiLen} ${c}" stroke-dashoffset="${-otoLen}" transform="rotate(-90 68 68)"/>
-            <text x="68" y="63" text-anchor="middle" fill="#94a3b8" font-size="11">Tổng</text>
-            <text x="68" y="81" text-anchor="middle" fill="#fff" font-size="16" font-weight="800">${total}</text>
-          </svg>
-          <div class="donut-legend">
-            <div class="dl-row">
-              <div class="dl-left"><span class="dot-sm" style="background:#4f9cf9"></span>Ô tô</div>
-              <b>${otoPct}%</b>
-            </div>
-            <div class="dl-row">
-              <div class="dl-left"><span class="dot-sm" style="background:#eab354"></span>Xe tải</div>
-              <b>${taiPct}%</b>
-            </div>
-          </div>
-        </div>
-      `;
+    function shortMoney(value) {
+      if (value >= 1000000) return `${decimal.format(value / 1000000)} tr`;
+      if (value >= 1000) return `${decimal.format(value / 1000)} k`;
+      return integer.format(value);
+    }
+
+    function renderRevenue(allDays) {
+      const current = allDays.slice(-revenueRange);
+      const previous = allDays.slice(-revenueRange * 2, -revenueRange);
+      const revenue = sum(current, "revenue");
+      const wallet = sum(current, "wallet");
+      const cash = sum(current, "cash");
+      const turns = sum(current, "turns");
+      const other = Math.max(0, revenue - wallet - cash);
+      const growthLabel = byId("rangeGrowth");
+      const priorRevenue = sum(previous, "revenue");
+      const canCompare = previous.length === revenueRange && priorRevenue > 0;
+      growthLabel.hidden = !canCompare;
+      if (canCompare) {
+        const change = Math.round((revenue - priorRevenue) / priorRevenue * 1000) / 10;
+        growthLabel.dataset.direction = change > 0 ? "up" : change < 0 ? "down" : "flat";
+        setText("rangeGrowth", `${change > 0 ? "+" : ""}${decimal.format(change)}%`);
+      }
+      setText("rangeComparison", canCompare ? "So với kỳ liền trước" : "Kỳ trước chưa có số thu để so sánh");
+      setText("rangeRevenue", integer.format(revenue));
+      setText("rangePeriod", current.length ? periodLabel(current[0], current[current.length - 1], true) : "—");
+      setText("rangeTurns", integer.format(turns));
+      setText("rangeAverage", turns ? money(Math.round(revenue / turns)) : "—");
+      setText("rangeWallet", money(wallet));
+      setText("rangeCash", money(cash));
+      setText("rangeOther", money(other));
+      byId("otherSource").hidden = other === 0;
+      const walletShare = revenue > 0 ? wallet / revenue * 100 : 0;
+      const classifiedShare = revenue > 0 ? (wallet + cash) / revenue * 100 : 0;
+      const ring = byId("revenueSourceRing");
+      ring.style.setProperty("--wallet-share", `${walletShare}%`);
+      ring.style.setProperty("--classified-share", `${classifiedShare}%`);
+      setText("walletShare", revenue > 0 ? `${Math.round(walletShare)}%` : "—");
+      renderRevenueAreaChart(current);
     }
 
     function renderRevenueAreaChart(days) {
-      const box = document.getElementById("revenueAreaChart");
-      if (!days || !days.length) {
-        box.innerHTML = '<div style="color:#94a3b8;font-size:12.5px">Chưa có dữ liệu doanh thu.</div>';
+      const chart = byId("revenueAreaChart");
+      const scale = byId("revenueScale");
+      if (!days.length) {
+        chart.replaceChildren();
+        scale.replaceChildren();
+        revenueChartKey = "";
+        setText("revenuePointDate", "Chưa có dữ liệu doanh thu");
+        setText("revenuePointAmount", "—");
         return;
       }
-      const w = 360, h = 115, padX = 14, padT = 22, padB = 12;
-      const plotW = w - padX * 2, plotH = h - padT - padB;
-      const maxVal = Math.max(...days.map(d => Number(d.revenue || 0)), 10000);
-      const pts = days.map((d, i) => {
-        const x = padX + (days.length === 1 ? plotW / 2 : (plotW / (days.length - 1)) * i);
-        const y = padT + plotH - (Number(d.revenue || 0) / maxVal) * plotH;
-        return { x, y, label: d.day_label, rev: Number(d.revenue || 0) };
-      });
-      const lineD = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-      const areaD = `${lineD} L${pts[pts.length - 1].x.toFixed(1)},${h - padB} L${pts[0].x.toFixed(1)},${h - padB} Z`;
-      const last = pts[pts.length - 1];
-      const dots = pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3" fill="#60a5fa"><title>${p.label}: ${money(p.rev)}</title></circle>`).join("");
+      const stride = revenueRange === 30 ? (compactChart.matches ? 6 : 5) : (compactChart.matches ? 2 : 1);
+      const bars = [];
+      for (let index = 0; index < days.length; index += stride) {
+        const group = days.slice(index, index + stride);
+        bars.push({ first: group[0], last: group[group.length - 1], revenue: sum(group, "revenue") });
+      }
+      if (!bars.some((bar) => bar.first.day_date === selectedRevenueDate)) {
+        selectedRevenueDate = bars[bars.length - 1].first.day_date;
+      }
 
-      box.innerHTML = `
-        <svg viewBox="0 0 ${w} ${h}" style="width:100%;max-height:120px">
-          <defs>
-            <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="rgba(79,156,249,0.45)"/>
-              <stop offset="100%" stop-color="rgba(79,156,249,0.02)"/>
-            </linearGradient>
-          </defs>
-          <path d="${areaD}" fill="url(#areaGrad)"/>
-          <path d="${lineD}" fill="none" stroke="#60a5fa" stroke-width="2.4"/>
-          ${dots}
-          <circle cx="${last.x}" cy="${last.y}" r="5" fill="#fff" stroke="#4f9cf9" stroke-width="2.5"/>
-          <rect x="${Math.max(4, last.x - 74)}" y="${Math.max(2, last.y - 22)}" width="72" height="17" rx="4" fill="#0f172a" stroke="rgba(148,163,184,0.3)"/>
-          <text x="${Math.max(4, last.x - 74) + 36}" y="${Math.max(2, last.y - 22) + 12}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${money(last.rev)}</text>
-        </svg>
-      `;
+      function inspect(bar) {
+        selectedRevenueDate = bar.first.day_date;
+        for (const button of chart.children) {
+          button.setAttribute("aria-pressed", String(button.dataset.day === selectedRevenueDate));
+        }
+        setText("revenuePointDate", periodLabel(bar.first, bar.last));
+        setText("revenuePointAmount", money(bar.revenue));
+      }
+
+      const chartKey = JSON.stringify(bars);
+      if (chartKey !== revenueChartKey) {
+        const focusedDate = chart.contains(document.activeElement) ? document.activeElement.dataset.day : null;
+        const maximum = Math.max(10000, ...bars.map((bar) => bar.revenue));
+        const step = 10 ** Math.floor(Math.log10(maximum));
+        const limit = Math.ceil(maximum / step) * step;
+        const labels = document.createDocumentFragment();
+        for (const portion of [1, .75, .5, .25, 0]) {
+          const tick = document.createElement("span");
+          tick.textContent = shortMoney(limit * portion);
+          labels.append(tick);
+        }
+        const columns = document.createDocumentFragment();
+        for (const bar of bars) {
+          const button = document.createElement("button");
+          button.className = "owner-bar";
+          button.type = "button";
+          button.dataset.day = bar.first.day_date;
+          button.setAttribute("aria-label", `${periodLabel(bar.first, bar.last)}, ${money(bar.revenue)}`);
+          button.style.setProperty("--bar-height", `${bar.revenue / limit * 100}%`);
+          button.innerHTML = '<span class="owner-bar-track" aria-hidden="true"><span class="owner-bar-fill"></span></span><span class="owner-bar-label" aria-hidden="true"></span>';
+          button.lastElementChild.textContent = bar.first.day_label;
+          button.addEventListener("click", () => inspect(bar));
+          columns.append(button);
+        }
+        chart.style.setProperty("--columns", bars.length);
+        scale.replaceChildren(labels);
+        chart.replaceChildren(columns);
+        if (focusedDate) [...chart.children].find((button) => button.dataset.day === focusedDate)?.focus({ preventScroll: true });
+        revenueChartKey = chartKey;
+      }
+      inspect(bars.find((bar) => bar.first.day_date === selectedRevenueDate));
     }
 
-    function renderStatsDetail(d) {
-      const box = document.getElementById("statsDetailBox");
-      let wallet = 0, cash = 0;
-      (d.payment_breakdown || []).forEach(p => {
-        if (p.payment_method === "wallet") wallet += Number(p.revenue || 0);
-        if (p.payment_method === "cash") cash += Number(p.revenue || 0);
-      });
-      const vRows = (d.vehicle_breakdown || []).map(v => `
-        <tr>
-          <td><b>${v.vehicle_type === "xe_tai" ? "Xe tải (15.000đ/h)" : "Ô tô (10.000đ/h)"}</b></td>
-          <td>${v.cnt} lượt</td>
-          <td><b style="color:#4ade80">${money(v.revenue)}</b></td>
-        </tr>
-      `).join("");
+    function renderTrafficBarChart(allDays = []) {
+      const box = byId("trafficBarChart");
+      const days = allDays.slice(-currentRange);
+      if (!days.length) {
+        box.innerHTML = '<p class="empty-note">Chưa có dữ liệu xe ra vào.</p>';
+        return;
+      }
+      const w = 560, h = 184, left = 34, right = 9, top = 11, bottom = 27;
+      const plotH = h - top - bottom;
+      const maximum = Math.max(1, ...days.flatMap((day) => [n(day.entries), n(day.exits)]));
+      const limit = Math.max(4, Math.ceil(maximum / 2) * 2);
+      const spacing = (w - left - right) / days.length;
+      const barW = Math.min(18, spacing * .3);
+      const grid = [0, .5, 1].map((portion) => {
+        const y = top + plotH * (1 - portion);
+        return `<line x1="${left}" y1="${y}" x2="${w - right}" y2="${y}" stroke="var(--rule)"/>
+          <text x="${left - 6}" y="${y + 4}" text-anchor="end" font-size="12">${limit * portion}</text>`;
+      }).join("");
+      const labelStep = Math.ceil(days.length / (compactChart.matches ? 6 : 10));
+      const bars = days.map((day, index) => {
+        const x = left + spacing * (index + .5);
+        const entries = n(day.entries);
+        const exits = n(day.exits);
+        const entriesH = entries / limit * plotH;
+        const exitsH = exits / limit * plotH;
+        const label = escapeHtml(day.day_label);
+        const eye = index % labelStep === 0;
+        return `<g>
+          <title>${label} · ${entries} xe vào · ${exits} xe ra (${money(day.revenue)})</title>
+          <rect x="${x - barW - 1}" y="${top + plotH - entriesH}" width="${barW}" height="${entriesH}" rx="2" fill="var(--collection-sage)"/>
+          <rect x="${x + 1}" y="${top + plotH - exitsH}" width="${barW}" height="${exitsH}" rx="2" fill="var(--collection-brass)"/>
+          ${eye ? `<text x="${x}" y="${h - 7}" text-anchor="middle" font-size="12">${label}</text>` : ""}
+        </g>`;
+      }).join("");
+      box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Xe vào và xe ra trong ${days.length} ngày">${grid}${bars}</svg>`;
+    }
 
-      box.innerHTML = `
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:16px">
-          <div style="background:#0b1222;border:1px solid var(--border);border-radius:12px;padding:14px">
-            <div style="font-size:12px;color:var(--muted)">Thu qua Ví thành viên</div>
-            <div style="font-size:22px;font-weight:800;color:#4f9cf9;margin-top:6px">${money(wallet)}</div>
+    function renderVehicleDonut(items = []) {
+      const trucks = sum(items.filter((item) => item.vehicle_type === "xe_tai"), "cnt");
+      const total = sum(items, "cnt");
+      if (!total) {
+        byId("vehicleDonut").innerHTML = '<p class="empty-note">Chưa có dữ liệu phương tiện.</p>';
+        return;
+      }
+      const carShare = Math.round((total - trucks) / total * 100);
+      byId("vehicleDonut").innerHTML = `
+        <div class="donut-wrap">
+          <div class="vehicle-chart" style="--cars-share:${carShare}%" aria-hidden="true"><span>Tổng<strong>${integer.format(total)}</strong></span></div>
+          <div class="donut-legend">
+            <div class="dl-row"><span class="dl-left"><i class="dot-sm traffic-in" aria-hidden="true"></i>Ô tô</span><b>${carShare}%</b></div>
+            <div class="dl-row"><span class="dl-left"><i class="dot-sm traffic-out" aria-hidden="true"></i>Xe tải</span><b>${100 - carShare}%</b></div>
           </div>
-          <div style="background:#0b1222;border:1px solid var(--border);border-radius:12px;padding:14px">
-            <div style="font-size:12px;color:var(--muted)">Thu Tiền mặt vãng lai</div>
-            <div style="font-size:22px;font-weight:800;color:#22c55e;margin-top:6px">${money(cash)}</div>
-          </div>
-          <div style="background:#0b1222;border:1px solid var(--border);border-radius:12px;padding:14px">
-            <div style="font-size:12px;color:var(--muted)">Tổng doanh thu tích lũy</div>
-            <div style="font-size:22px;font-weight:800;color:#eab354;margin-top:6px">${money(d.total_revenue)}</div>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Loại phương tiện</th><th>Số lượt</th><th>Doanh thu đóng góp</th></tr></thead>
-            <tbody>${vRows}</tbody>
-          </table>
-        </div>
-      `;
+        </div>`;
+    }
+
+    function renderStatsDetail(data) {
+      const payments = data.payment_breakdown || [];
+      const wallet = sum(payments.filter((item) => item.payment_method === "wallet"), "revenue");
+      const cash = sum(payments.filter((item) => item.payment_method === "cash"), "revenue");
+      const rows = (data.vehicle_breakdown || []).map((item) => `
+        <tr><td><strong>${vehicleName(item.vehicle_type)} (${item.vehicle_type === "xe_tai" ? "15.000" : "10.000"} đ/giờ)</strong></td>
+        <td>${integer.format(n(item.cnt))} lượt</td><td class="money-cell">${money(item.revenue)}</td></tr>
+      `).join("");
+      byId("statsDetailBox").innerHTML = `
+        <dl class="owner-metrics stats-summary">
+          <div><dt>Thu qua ví thành viên</dt><dd>${money(wallet)}</dd></div>
+          <div><dt>Thu tiền mặt</dt><dd>${money(cash)}</dd></div>
+          <div><dt>Tổng doanh thu tích lũy</dt><dd>${money(data.total_revenue)}</dd></div>
+        </dl>
+        <div class="table-wrap"><table class="owner-table fee-table">
+          <thead><tr><th scope="col">Loại phương tiện</th><th scope="col">Số lượt</th><th scope="col">Doanh thu đóng góp</th></tr></thead>
+          <tbody>${rows || emptyRow(3)}</tbody>
+        </table></div>`;
     }
 
     async function loadOverview() {
-      const d = await fetchJson("/api/admin/overview");
-      cachedOverview = d;
+      const data = await fetchJson("/api/admin/overview");
+      cachedOverview = data;
+      setText("kpiTurnsToday", integer.format(n(data.today_entries) + n(data.today_exits)));
+      setText("kpiTurnsSub", `Vào ${n(data.today_entries)} · Ra ${n(data.today_exits)}`);
+      setText("kpiCompleted", integer.format(n(data.completed_count)));
+      setText("kpiCardsSub", `Thẻ hệ thống: ${n(data.total_cards)}`);
+      setText("kpiRevToday", money(data.today_revenue));
+      setText("kpiAvgSub", `Phí trung bình tích lũy: ${money(data.avg_fee)} / lượt`);
+      setText("kpiSlots", `${n(data.empty_slots)} / ${n(data.total_slots)}`);
+      byId("capFill").style.width = `${data.total_slots ? Math.min(100, n(data.empty_slots) / data.total_slots * 100) : 0}%`;
+      setText("kpiTime", `Cập nhật ${data.server_time || "—"}`);
+      setText("revMonthBig", money(data.month_revenue));
+      byId("alertBadge").hidden = n(data.alert_count) <= 0;
+      setText("alertBadge", n(data.alert_count));
 
-      const todayTotal = d.today_entries + d.today_exits;
-      document.getElementById("kpiTurnsToday").textContent = todayTotal.toLocaleString("vi-VN");
-      document.getElementById("kpiTurnsSub").textContent = `↑ Vào: ${d.today_entries} · Ra: ${d.today_exits}`;
-      document.getElementById("kpiCompleted").textContent = Number(d.completed_count || 0).toLocaleString("vi-VN");
-      document.getElementById("kpiCardsSub").textContent = `Thẻ hệ thống: ${d.total_cards || 0}`;
-      document.getElementById("kpiRevToday").textContent = money(d.today_revenue);
-      document.getElementById("kpiAvgSub").textContent = `TB: ${money(d.avg_fee)} / lượt`;
-      document.getElementById("kpiSlots").textContent = `${d.empty_slots} / ${d.total_slots}`;
+      renderRevenue(data.daily_revenue || []);
+      renderTrafficBarChart(data.daily_traffic);
+      renderVehicleDonut(data.vehicle_breakdown);
+      renderStatsDetail(data);
 
-      const occPct = d.total_slots ? Math.min(100, Math.round((d.empty_slots / d.total_slots) * 100)) : 0;
-      document.getElementById("capFill").style.width = `${occPct}%`;
-      document.getElementById("kpiTime").textContent = `Dữ liệu đồng bộ thời gian thực từ MySQL · Cập nhật: ${d.server_time}`;
-      document.getElementById("revMonthBig").textContent = money(d.month_revenue);
-
-      const badge = document.getElementById("alertBadge");
-      if (d.alert_count > 0) {
-        badge.style.display = "inline-block";
-        badge.textContent = d.alert_count;
-      } else {
-        badge.style.display = "none";
-      }
-
-      renderTrafficBarChart(d.daily_traffic);
-      renderVehicleDonut(d.vehicle_breakdown);
-      renderRevenueAreaChart(d.daily_revenue);
-      renderStatsDetail(d);
-
-      document.getElementById("recentBody").innerHTML = (d.recent_sessions || []).map(r => `
-        <tr>
-          <td>${(r.time_out || r.time_in || "").slice(5, 16)}</td>
-          <td><b>${r.plate_out || r.plate_in || r.rfid_uid}</b></td>
-          <td>${r.vehicle_type === "xe_tai" ? "Xe tải" : "Ô tô"}</td>
-          <td><b style="color:#4ade80">${money(r.fee)}</b></td>
-          <td>${statusPill(r.status)}</td>
-        </tr>
-      `).join("");
-
-      document.getElementById("recentAlerts").innerHTML = (d.recent_logs || []).map(l => {
-        const isDanger = l.level === "danger";
-        return `
-          <div class="alert-item">
-            <div class="alert-left">
-              <div class="alert-ico ${isDanger ? "a-danger" : "a-info"}">${isDanger ? "!" : "i"}</div>
-              <div class="alert-title">${l.message}</div>
-            </div>
-            <div class="alert-time">${(l.created_at || "").slice(11, 16)}</div>
-          </div>
-        `;
-      }).join("");
+      byId("recentPaymentsBody").innerHTML = (data.recent_payments || []).map((row) => `
+        <tr><td><strong>${escapeHtml(row.plate_out || row.plate_in || row.rfid_uid || "—")}</strong>
+        <span class="owner-table-time">${escapeHtml(shortTime(row.time_out))}</span></td>
+        <td>${paymentBadge(row.payment_method)}</td><td>${money(row.fee)}</td></tr>
+      `).join("") || emptyRow(3, "Chưa có lượt thu phí.");
+      byId("recentBody").innerHTML = (data.recent_sessions || []).map((row) => `
+        <tr><td>${escapeHtml(shortTime(row.time_out || row.time_in))}</td>
+        <td><strong>${escapeHtml(row.plate_out || row.plate_in || row.rfid_uid || "—")}</strong></td>
+        <td>${vehicleName(row.vehicle_type)}</td><td class="money-cell">${money(row.fee)}</td><td>${statusPill(row.status)}</td></tr>
+      `).join("") || emptyRow(5);
+      byId("recentAlerts").innerHTML = (data.recent_logs || []).map((log) => `
+        <div class="alert-item"><span class="status-pill ${log.level === "danger" ? "st-err" : ""}">${log.level === "danger" ? "Cảnh báo" : "Thông tin"}</span>
+        <span class="alert-title">${escapeHtml(log.message)}</span><span class="alert-time">${escapeHtml((log.created_at || "").slice(11, 16))}</span></div>
+      `).join("") || '<p class="empty-note">Chưa có thông báo.</p>';
     }
 
     async function loadSessions() {
-      const status = document.getElementById("statusFilter").value;
-      const q = document.getElementById("searchInput").value.trim();
+      const request = ++sessionRequest;
+      const status = byId("statusFilter").value;
+      const q = byId("searchInput").value.trim();
       const params = new URLSearchParams({ status, limit: "60" });
       if (q) params.set("q", q);
-      const rows = await fetchJson("/api/admin/sessions?" + params.toString());
-      document.getElementById("sessionsBody").innerHTML = rows.length ? rows.map(r => `
-        <tr>
-          <td>${r.time_in || "—"}</td>
-          <td>${r.time_out || "—"}</td>
-          <td><b>${r.plate_out || r.plate_in || "—"}</b></td>
-          <td>${r.rfid_uid}</td>
-          <td>${r.vehicle_type === "xe_tai" ? "Xe tải" : "Ô tô"}</td>
-          <td><b style="color:#4ade80">${money(r.fee)}</b></td>
-          <td>${r.payment_method === "wallet" ? "Ví" : r.payment_method === "cash" ? "Tiền mặt" : "—"}</td>
-          <td>${statusPill(r.status)}</td>
-        </tr>
-      `).join("") : '<tr><td colspan="8" style="text-align:center;color:#94a3b8">Chưa có dữ liệu</td></tr>';
+      try {
+        const rows = await fetchJson("/api/admin/sessions?" + params.toString());
+        if (request !== sessionRequest) return;
+        byId("sessionsBody").innerHTML = rows.map((row) => `
+          <tr><td>${escapeHtml(row.time_in || "—")}</td><td>${escapeHtml(row.time_out || "—")}</td>
+          <td><strong>${escapeHtml(row.plate_out || row.plate_in || "—")}</strong></td>
+          <td>${escapeHtml(row.rfid_uid || "—")}</td><td>${vehicleName(row.vehicle_type)}</td>
+          <td class="money-cell">${money(row.fee)}</td>
+          <td>${row.payment_method === "wallet" || row.payment_method === "cash" ? paymentBadge(row.payment_method) : "—"}</td>
+          <td>${statusPill(row.status)}</td></tr>
+        `).join("") || emptyRow(8);
+      } catch (error) {
+        if (request === sessionRequest) {
+          byId("sessionsBody").innerHTML = emptyRow(8, "Không tải được lịch sử lượt gửi xe.");
+          setConnection(false);
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function renderTransactions() {
+      const rows = cachedTransactions.filter((row) => transactionFilter === "all" || transactionFilter === row.tx_type);
+      byId("txBody").innerHTML = rows.map((row) => `
+        <tr><td>${escapeHtml(row.created_at)}</td><td><strong>${escapeHtml(row.rfid_uid)}</strong></td>
+        <td>${row.tx_type === "topup" ? '<span class="owner-payment owner-payment-other">Nạp ví</span>'
+          : paymentBadge(row.tx_type === "parking_fee_wallet" ? "wallet" : "cash")}</td>
+        <td class="money-cell">${money(Math.abs(n(row.amount)))}</td><td>${escapeHtml(row.description)}</td></tr>
+      `).join("") || emptyRow(5, "Chưa có giao dịch.");
+    }
+
+    function setTransactionFilter(type, button) {
+      transactionFilter = type;
+      setPressed("transactionFilters", button);
+      renderTransactions();
     }
 
     async function loadTransactionsAndLogs() {
-      const [txs, logs] = await Promise.all([
+      const [transactions, logs] = await Promise.all([
         fetchJson("/api/admin/transactions?limit=50"),
         fetchJson("/api/admin/logs?limit=50"),
       ]);
-      document.getElementById("txBody").innerHTML = txs.map(t => `
-        <tr>
-          <td>${t.created_at}</td>
-          <td><b>${t.rfid_uid}</b></td>
-          <td>${t.tx_type === "parking_fee_wallet" ? "Ví thành viên" : t.tx_type === "parking_fee_cash" ? "Tiền mặt" : "Nạp ví"}</td>
-          <td><b style="color:#4ade80">${money(Math.abs(t.amount))}</b></td>
-          <td>${t.description}</td>
-        </tr>
-      `).join("");
+      cachedTransactions = transactions;
+      renderTransactions();
+      byId("logsBody").innerHTML = logs.map((log) => `
+        <tr><td>${escapeHtml(log.created_at)}</td><td>${escapeHtml(log.source || "—")}</td>
+        <td>${log.level === "danger" ? '<span class="status-pill st-err">Cảnh báo</span>' : '<span class="status-pill">Thông tin</span>'}</td>
+        <td>${escapeHtml(log.message)}</td></tr>
+      `).join("") || emptyRow(4, "Chưa có thông báo.");
+    }
 
-      document.getElementById("logsBody").innerHTML = logs.map(l => `
-        <tr>
-          <td>${l.created_at}</td>
-          <td>${l.source || "—"}</td>
-          <td>${l.level === "danger" ? '<span class="status-pill st-err">Cảnh báo</span>' : '<span class="status-pill st-wait">Thông tin</span>'}</td>
-          <td>${l.message}</td>
-        </tr>
-      `).join("");
+    function setConnection(connected) {
+      byId("connPill").className = connected ? "conn-pill" : "conn-pill err";
+      setText("connText", connected ? "Đã kết nối MySQL" : "Mất kết nối MySQL");
     }
 
     async function loadAll() {
-      const pill = document.getElementById("connPill");
-      const text = document.getElementById("connText");
-      try {
-        await Promise.all([loadOverview(), loadSessions(), loadTransactionsAndLogs()]);
-        pill.className = "conn-pill";
-        text.textContent = "Đã kết nối MySQL";
-      } catch (e) {
-        pill.className = "conn-pill err";
-        text.textContent = "Mất kết nối MySQL";
-      }
+      if (refreshing) return;
+      refreshing = true;
+      const results = await Promise.allSettled([loadOverview(), loadSessions(), loadTransactionsAndLogs()]);
+      setConnection(results.every((result) => result.status === "fulfilled" && result.value !== false));
+      refreshing = false;
     }
 
-    function switchTab(name, btn) {
-      document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
-      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
-      document.getElementById("tab-" + name).classList.add("active");
-      if (btn) btn.classList.add("active");
+    function switchTab(name, selected) {
+      for (const panel of document.querySelectorAll(".tab-pane")) {
+        const active = panel.id === "tab-" + name;
+        panel.hidden = !active;
+        panel.classList.toggle("active", active);
+      }
+      for (const button of document.querySelectorAll(".tab-btn")) {
+        button.classList.toggle("active", button === selected);
+        button.setAttribute("aria-pressed", String(button === selected));
+      }
+      setText("pageHeading", tabHeadings[name]);
+      window.scrollTo(0, 0);
     }
 
     function switchTabByName(name) {
-      const map = { overview: 0, stats: 1, history: 2, cards: 3, alerts: 4 };
-      const btns = document.querySelectorAll(".tab-btn");
-      switchTab(name, btns[map[name]]);
+      switchTab(name, document.querySelector(`.tab-btn[data-tab="${name}"]`));
     }
 
     function setAutoRefresh() {
       if (timer) clearInterval(timer);
-      const ms = Number(document.getElementById("refreshSel").value);
-      if (ms > 0) timer = setInterval(loadAll, ms);
+      const ms = Number(byId("refreshSel").value);
+      timer = ms > 0 ? setInterval(loadAll, ms) : null;
     }
 
+    compactChart.addEventListener("change", () => {
+      if (!cachedOverview) return;
+      renderRevenue(cachedOverview.daily_revenue || []);
+      renderTrafficBarChart(cachedOverview.daily_traffic);
+    });
     loadAll();
     setAutoRefresh();
   </script>

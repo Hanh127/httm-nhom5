@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal, Optional
 from uuid import uuid4
@@ -12,7 +12,7 @@ from uuid import uuid4
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
-from pydantic import BaseModel, Field
+from pydantic import UUID4, BaseModel, Field
 
 from database import TARIFF_VND_PER_HOUR, db_session, execute_sql, init_db, query_all, query_one
 
@@ -151,25 +151,24 @@ def admin_overview() -> dict[str, Any]:
             GROUP BY payment_method
             """,
         )
-        daily_rev = query_all(
+        report_date = query_one(conn, "SELECT CURDATE() AS today")["today"]
+        first_revenue_day = report_date - timedelta(days=59)
+        first_traffic_day = report_date - timedelta(days=29)
+        next_day = report_date + timedelta(days=1)
+        daily_revenue_rows = query_all(
             conn,
             """
             SELECT DATE(time_out) AS day_date,
                    COUNT(*) AS turns,
-                   COALESCE(SUM(fee), 0) AS revenue
+                   COALESCE(SUM(fee), 0) AS revenue,
+                   SUM(CASE WHEN payment_method = 'wallet' THEN fee ELSE 0 END) AS wallet,
+                   SUM(CASE WHEN payment_method = 'cash' THEN fee ELSE 0 END) AS cash
             FROM parking_sessions
-            WHERE status = 'completed' AND time_out IS NOT NULL
+            WHERE status = 'completed' AND time_out >= %s AND time_out < %s
             GROUP BY DATE(time_out)
-            ORDER BY day_date DESC
-            LIMIT 10
             """,
+            (first_revenue_day, next_day),
         )
-        daily_rev.reverse()
-        for row in daily_rev:
-            dval = row.get("day_date")
-            row["day_label"] = dval.strftime("%d/%m") if hasattr(dval, "strftime") else str(dval)
-            row["day_date"] = str(dval)
-            row["revenue"] = int(row.get("revenue", 0) or 0)
         for row in by_type:
             row["revenue"] = int(row.get("revenue", 0) or 0)
         for row in by_payment:
@@ -191,19 +190,18 @@ def admin_overview() -> dict[str, Any]:
             """
             SELECT DATE(time_in) AS day_date, COUNT(*) AS entries
             FROM parking_sessions
+            WHERE time_in >= %s AND time_in < %s
             GROUP BY DATE(time_in)
-            ORDER BY day_date DESC
-            LIMIT 10
             """,
+            (first_traffic_day, next_day),
         )
-        daily_in_map = {str(r["day_date"]): int(r["entries"] or 0) for r in daily_in_rows}
         recent_sessions = _serialize_rows(
             query_all(
                 conn,
                 """
                 SELECT id, rfid_uid, vehicle_type, plate_in, plate_out, time_in, time_out, fee, status
                 FROM parking_sessions
-                ORDER BY id DESC
+                ORDER BY COALESCE(time_out, time_in) DESC, id DESC
                 LIMIT 5
                 """,
             )
@@ -211,19 +209,38 @@ def admin_overview() -> dict[str, Any]:
         recent_logs = _serialize_rows(
             query_all(conn, "SELECT id, level, source, message, created_at FROM system_logs ORDER BY id DESC LIMIT 4")
         )
-
-    daily_traffic = []
-    for row in daily_rev:
-        d_str = row["day_date"]
-        daily_traffic.append(
-            {
-                "day_label": row["day_label"],
-                "day_date": d_str,
-                "entries": daily_in_map.get(d_str, int(row.get("turns", 0) or 0)),
-                "exits": int(row.get("turns", 0) or 0),
-                "revenue": row["revenue"],
-            }
+        recent_payments = _serialize_rows(
+            query_all(
+                conn,
+                """
+                SELECT id, rfid_uid, plate_in, plate_out, payment_method, fee, time_out
+                FROM parking_sessions
+                WHERE status = 'completed' AND time_out IS NOT NULL
+                ORDER BY time_out DESC, id DESC
+                LIMIT 3
+                """,
+            )
         )
+
+    revenue_by_day = {row["day_date"]: row for row in daily_revenue_rows}
+    entries_by_day = {row["day_date"]: int(row["entries"]) for row in daily_in_rows}
+    daily_revenue = []
+    daily_traffic = []
+    for offset in range(60):
+        day = first_revenue_day + timedelta(days=offset)
+        totals = revenue_by_day.get(day, {})
+        date_fields = {"day_date": day.isoformat(), "day_label": day.strftime("%d/%m")}
+        revenue = int(totals.get("revenue", 0))
+        turns = int(totals.get("turns", 0))
+        daily_revenue.append({
+            **date_fields,
+            "turns": turns,
+            "revenue": revenue,
+            "wallet": int(totals.get("wallet", 0)),
+            "cash": int(totals.get("cash", 0)),
+        })
+        if day >= first_traffic_day:
+            daily_traffic.append({**date_fields, "entries": entries_by_day.get(day, 0), "exits": turns, "revenue": revenue})
 
     return {
         "total_slots": len(slots) or 4,
@@ -242,10 +259,11 @@ def admin_overview() -> dict[str, Any]:
         "total_cards": int((card_cnt_row or {}).get("cnt", 0)),
         "vehicle_breakdown": by_type,
         "payment_breakdown": by_payment,
-        "daily_revenue": _serialize_rows(daily_rev),
+        "daily_revenue": daily_revenue,
         "daily_traffic": daily_traffic,
         "hourly_traffic": hourly_rows,
         "recent_sessions": recent_sessions,
+        "recent_payments": recent_payments,
         "recent_logs": recent_logs,
         "slots": slots,
         "server_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -503,6 +521,21 @@ class CustomerTopupIn(CustomerLoginIn):
     amount: int = Field(..., ge=10000, le=5000000)
 
 
+TopupMethod = Literal["bank_transfer", "momo", "credit_card"]
+
+
+class CustomerSimulatedTopupIn(CustomerTopupIn):
+    payment_method: TopupMethod
+    request_id: UUID4
+
+
+TOPUP_METHOD_LABELS = {
+    "bank_transfer": "Chuyển khoản ngân hàng",
+    "momo": "Ví MoMo",
+    "credit_card": "Thẻ tín dụng",
+}
+
+
 class CustomerLockIn(CustomerLoginIn):
     locked: bool
 
@@ -546,7 +579,7 @@ def customer_login(body: CustomerLoginIn) -> dict[str, Any]:
             query_all(
                 conn,
                 """
-                SELECT id, student_id, rfid_uid, tx_type, amount, description, created_at
+                SELECT id, student_id, rfid_uid, tx_type, amount, description, created_at, topup_request_id
                 FROM transactions
                 WHERE rfid_uid = %s
                   AND student_id = %s
@@ -618,19 +651,64 @@ def customer_register(body: CustomerRegisterIn) -> dict[str, Any]:
 
 @app.post("/api/customer/topup")
 def customer_topup(body: CustomerTopupIn) -> dict[str, Any]:
+    return {"balance": _record_customer_topup(body)["balance"]}
+
+
+@app.post("/api/customer/topup/simulate")
+def customer_simulated_topup(body: CustomerSimulatedTopupIn) -> dict[str, Any]:
+    return _record_customer_topup(body, payment_method=body.payment_method, request_id=str(body.request_id))
+
+
+def _record_customer_topup(
+    body: CustomerTopupIn,
+    *,
+    payment_method: TopupMethod | None = None,
+    request_id: str | None = None,
+) -> dict[str, Any]:
     with db_session() as conn:
-        member = _authenticate_customer(conn, body)
-        execute_sql(conn, "UPDATE members SET balance = balance + %s WHERE student_id = %s", (body.amount, member["student_id"]))
-        execute_sql(
+        # Serialize balance updates and retries for this member in the same transaction.
+        member = _authenticate_customer(conn, body, for_update=True)
+        student_id = member["student_id"]
+        if request_id:
+            existing = query_one(
+                conn,
+                """
+                SELECT id, student_id, rfid_uid, tx_type, amount, description, created_at,
+                       topup_request_id, topup_method
+                FROM transactions
+                WHERE student_id = %s AND topup_request_id = %s
+                """,
+                (student_id, request_id),
+            )
+            if existing:
+                if existing["amount"] != body.amount or existing["topup_method"] != payment_method:
+                    raise HTTPException(status_code=409, detail="Mã yêu cầu đã được dùng cho giao dịch khác")
+                return {"balance": int(member["balance"]), "transaction": _serialize_rows([existing])[0]}
+
+        description = (
+            f"Nạp tiền mô phỏng · {TOPUP_METHOD_LABELS[payment_method]}"
+            if payment_method
+            else f"Nạp tiền ví qua App (+{body.amount:,}đ)"
+        )
+        execute_sql(conn, "UPDATE members SET balance = balance + %s WHERE student_id = %s", (body.amount, student_id))
+        transaction_id = execute_sql(
             conn,
             """
-            INSERT INTO transactions (student_id, rfid_uid, tx_type, amount, description, created_at)
-            VALUES (%s, %s, 'topup', %s, %s, NOW())
+            INSERT INTO transactions (student_id, rfid_uid, tx_type, amount, description, topup_request_id, topup_method)
+            VALUES (%s, %s, 'topup', %s, %s, %s, %s)
             """,
-            (member["student_id"], member["rfid_uid"], body.amount, f"Nạp tiền ví qua App (+{body.amount:,}đ)"),
+            (student_id, member["rfid_uid"], body.amount, description, request_id, payment_method),
         )
-        updated = query_one(conn, "SELECT balance FROM members WHERE student_id = %s", (member["student_id"],))
-    return {"balance": int((updated or {}).get("balance", 0))}
+        transaction = query_one(
+            conn,
+            """
+            SELECT id, student_id, rfid_uid, tx_type, amount, description, created_at,
+                   topup_request_id, topup_method
+            FROM transactions WHERE id = %s
+            """,
+            (transaction_id,),
+        )
+    return {"balance": int(member["balance"]) + body.amount, "transaction": _serialize_rows([transaction])[0]}
 
 
 @app.post("/api/customer/lock-card")
@@ -648,10 +726,11 @@ def customer_lock_card(body: CustomerLockIn) -> dict[str, Any]:
     return {"is_locked": body.locked}
 
 
-def _authenticate_customer(conn: Any, body: CustomerLoginIn) -> dict[str, Any]:
+def _authenticate_customer(conn: Any, body: CustomerLoginIn, *, for_update: bool = False) -> dict[str, Any]:
+    lock = " FOR UPDATE" if for_update else ""
     member = query_one(
         conn,
-        "SELECT * FROM members WHERE student_id = %s AND password_hash = SHA2(%s, 256)",
+        "SELECT * FROM members WHERE student_id = %s AND password_hash = SHA2(%s, 256)" + lock,
         (body.student_id.strip(), body.password),
     )
     if not member:
