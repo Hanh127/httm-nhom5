@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import sys
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -379,6 +380,14 @@ class GateExitIn(BaseModel):
     payment_method: Literal["wallet", "cash"] = "cash"
 
 
+class HmiNfcScanIn(BaseModel):
+    rfid_uid: str
+    gate: Literal["VAO", "RA"] = "VAO"
+    plate: Optional[str] = None
+    vehicle_type: Literal["oto", "xe_tai"] = "oto"
+    slot_id: Optional[int] = Field(default=None, ge=1, le=4)
+
+
 @app.post("/api/hmi/slots")
 def sync_slots(body: SlotsSyncIn) -> dict[str, Any]:
     with db_session() as conn:
@@ -497,6 +506,153 @@ def record_gate_exit(body: GateExitIn) -> dict[str, Any]:
             (session["id"], f"Xe {body.plate_out} ra bãi - Phí {fee:,}đ ({body.payment_method})"),
         )
     return {"session_id": session["id"], "fee": fee, "status": "completed"}
+
+
+@app.post("/api/hmi/nfc-scan")
+def hmi_nfc_scan(body: HmiNfcScanIn) -> dict[str, Any]:
+    uid = body.rfid_uid.strip().upper()
+    if not uid:
+        raise HTTPException(status_code=400, detail="Thiếu mã thẻ RFID/NFC")
+
+    with db_session() as conn:
+        card = query_one(conn, "SELECT * FROM cards WHERE UPPER(rfid_uid) = %s", (uid,))
+        if not card:
+            execute_sql(
+                conn,
+                "INSERT INTO system_logs (source, level, message) VALUES ('SECURITY', 'warning', %s)",
+                (f"Quẹt thẻ NFC chưa đăng ký: {uid}",),
+            )
+            raise HTTPException(status_code=404, detail=f"Thẻ {uid} chưa đăng ký trong hệ thống")
+
+        member = query_one(conn, "SELECT * FROM members WHERE UPPER(rfid_uid) = %s", (uid,))
+        if card.get("is_locked") or (member and member.get("is_locked")):
+            execute_sql(
+                conn,
+                "INSERT INTO system_logs (source, level, message) VALUES ('SECURITY', 'danger', %s)",
+                (f"Từ chối thẻ bị khóa tại cổng {body.gate}: {uid}",),
+            )
+            raise HTTPException(status_code=403, detail=f"Thẻ {uid} đang bị khóa")
+
+        canonical_uid = card["rfid_uid"]
+        member_name = member["full_name"] if member else "Khách vãng lai"
+        raw_plate = (body.plate or "").strip().upper()
+
+        if body.gate == "VAO":
+            plate_in = (
+                raw_plate
+                if raw_plate and raw_plate not in ("UNKNOWN", "--")
+                else (member["registered_plate"] if member else "KHACH-VANG-LAI")
+            )
+            vtype = member["vehicle_type"] if member else body.vehicle_type
+            sid = execute_sql(
+                conn,
+                """
+                INSERT INTO parking_sessions (rfid_uid, slot_id, card_type, vehicle_type, plate_in, status)
+                VALUES (%s, %s, %s, %s, %s, 'parked')
+                """,
+                (canonical_uid, body.slot_id, card["card_type"], vtype, plate_in),
+            )
+            execute_sql(conn, "UPDATE cards SET in_use = 1 WHERE rfid_uid = %s", (canonical_uid,))
+            execute_sql(
+                conn,
+                "INSERT INTO system_logs (session_id, source, level, message) VALUES (%s, 'GATE_IN', 'info', %s)",
+                (sid, f"NFC cổng vào: {plate_in} ({canonical_uid})"),
+            )
+            return {
+                "ok": True,
+                "action": "entry",
+                "rfid_uid": canonical_uid,
+                "plate": plate_in,
+                "vehicle_type": vtype,
+                "member_name": member_name,
+                "balance": int(member["balance"]) if member else None,
+                "session_id": sid,
+            }
+
+        # Cổng RA
+        session = query_one(
+            conn,
+            """
+            SELECT * FROM parking_sessions
+            WHERE rfid_uid = %s AND status IN ('parked', 'awaiting_cash')
+            ORDER BY id DESC LIMIT 1
+            """,
+            (canonical_uid,),
+        )
+        if not session:
+            raise HTTPException(status_code=404, detail=f"Thẻ {canonical_uid} chưa có lượt xe đang gửi")
+
+        plate_out = raw_plate if raw_plate and raw_plate not in ("UNKNOWN", "--") else session["plate_in"]
+        if session["plate_in"].strip().upper() != plate_out:
+            execute_sql(
+                conn,
+                "UPDATE parking_sessions SET plate_out = %s, status = 'alert_mismatch' WHERE id = %s",
+                (plate_out, session["id"]),
+            )
+            execute_sql(
+                conn,
+                "INSERT INTO system_logs (session_id, source, level, message) VALUES (%s, 'SECURITY', 'danger', %s)",
+                (session["id"], f"CẢNH BÁO TRÁO XE NFC! Vào [{session['plate_in']}] != Ra [{plate_out}]"),
+            )
+            raise HTTPException(status_code=403, detail=f"Sai biển số ({session['plate_in']} != {plate_out})")
+
+        now = datetime.now()
+        hours = max(1, math.ceil((now - session["time_in"]).total_seconds() / 3600))
+        rate = TARIFF_VND_PER_HOUR.get(session["vehicle_type"], 10000)
+        fee = hours * rate
+        pay_method = "wallet" if (member and int(member.get("balance", 0)) >= fee) else "cash"
+
+        execute_sql(
+            conn,
+            """
+            UPDATE parking_sessions
+            SET plate_out = %s, time_out = %s, fee = %s, payment_method = %s, status = 'completed'
+            WHERE id = %s
+            """,
+            (plate_out, now.strftime("%Y-%m-%d %H:%M:%S"), fee, pay_method, session["id"]),
+        )
+        execute_sql(conn, "UPDATE cards SET in_use = 0 WHERE rfid_uid = %s", (canonical_uid,))
+
+        new_balance = int(member["balance"]) if member else None
+        if pay_method == "wallet" and member:
+            execute_sql(conn, "UPDATE members SET balance = balance - %s WHERE student_id = %s", (fee, member["student_id"]))
+            new_balance = int(member["balance"]) - fee
+            execute_sql(
+                conn,
+                """
+                INSERT INTO transactions (student_id, rfid_uid, tx_type, amount, description, created_at)
+                VALUES (%s, %s, 'parking_fee_wallet', %s, %s, NOW())
+                """,
+                (member["student_id"], canonical_uid, -fee, f"Trừ phí đỗ xe {plate_out} ({hours} giờ)"),
+            )
+        else:
+            execute_sql(
+                conn,
+                """
+                INSERT INTO transactions (student_id, rfid_uid, tx_type, amount, description, created_at)
+                VALUES (NULL, %s, 'parking_fee_cash', %s, %s, NOW())
+                """,
+                (canonical_uid, fee, f"Thu tiền mặt {plate_out} ({hours} giờ)"),
+            )
+
+        execute_sql(
+            conn,
+            "INSERT INTO system_logs (session_id, source, level, message) VALUES (%s, 'GATE_OUT', 'info', %s)",
+            (session["id"], f"NFC cổng ra: {plate_out} · Phí {fee:,}đ ({pay_method})"),
+        )
+        return {
+            "ok": True,
+            "action": "exit",
+            "rfid_uid": canonical_uid,
+            "plate": plate_out,
+            "vehicle_type": session["vehicle_type"],
+            "fee": fee,
+            "hours": hours,
+            "payment_method": pay_method,
+            "member_name": member_name,
+            "balance": new_balance,
+            "session_id": session["id"],
+        }
 
 
 # ==================== CUSTOMER MOBILE APP API ====================
@@ -737,6 +893,25 @@ def _authenticate_customer(conn: Any, body: CustomerLoginIn, *, for_update: bool
         raise HTTPException(status_code=401, detail="Mã thành viên hoặc mật khẩu không đúng")
     member.pop("password_hash", None)
     return member
+
+
+# ==================== TÍCH HỢP CAMERA AI (/api/ai/...) ====================
+_AI_SERVER_DIR = ROOT_DIR / "phan_cung_esp32" / "hmi_servo"
+if str(_AI_SERVER_DIR) not in sys.path:
+    sys.path.insert(0, str(_AI_SERVER_DIR))
+
+try:
+    import hmi_ai_server as _hmi_ai
+
+    for _route in _hmi_ai.app.router.routes:
+        if getattr(_route, "path", "").startswith("/api/ai"):
+            app.router.routes.append(_route)
+except Exception as _ai_exc:  # Thiếu thư viện AI (vd: easyocr/ultralytics) -> vẫn cho Backend chạy bình thường
+    _ai_err_msg = f"Module Camera AI chưa sẵn sàng ({_ai_exc}). Hãy cài đủ thư viện AI (vd: pip install easyocr)."
+
+    @app.api_route("/api/ai/{rest:path}", methods=["GET", "POST", "PUT", "DELETE"])
+    def _ai_unavailable(rest: str) -> dict[str, Any]:
+        raise HTTPException(status_code=503, detail=_ai_err_msg)
 
 
 if __name__ == "__main__":

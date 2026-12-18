@@ -431,6 +431,7 @@
         </dl>
         <div class="actions">
           <span class="pin-tag" id="aiStatusTag" role="status">Sẵn sàng</span>
+          <span class="pin-tag" id="nfcUidTag" role="status">NFC: Chờ quẹt thẻ</span>
           <button type="button" class="btn-save" onclick="loadAiCameras(true)">Dò lại camera</button>
         </div>
         <details class="panel-disclosure">
@@ -677,6 +678,10 @@
         showToast(`ESP32 báo lỗi: ${data.error}`);
         return;
       }
+      if (data.event === "nfc" && data.uid) {
+        handleNfcCardScan(data.uid);
+        return;
+      }
       if (data.servos) {
         if (isConnected && !hasVerifiedEsp32) {
           hasVerifiedEsp32 = true;
@@ -710,6 +715,60 @@
         }
         syncLcdInputs();
         renderLcdPreview();
+      }
+    }
+
+    async function handleNfcCardScan(uid) {
+      const tag = document.getElementById("nfcUidTag");
+      if (tag) tag.textContent = `NFC: ${uid}`;
+      appendLog("OK", `Quẹt thẻ NFC (PN532): ${uid}`);
+
+      const gate = document.getElementById("lcdGateSelect")?.value || "VAO";
+      const vtypeUi = document.getElementById("lcdVTypeSelect")?.value || "O TO";
+      const vtype = vtypeUi === "TAI" ? "xe_tai" : "oto";
+      const aiPlate = lastAiResult?.plate_number || "";
+      const inputPlate = document.getElementById("lcdPlateInput")?.value?.trim() || "";
+      const plate = aiPlate || inputPlate;
+
+      const apiBase = window.location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
+      try {
+        const res = await fetch(`${apiBase}/api/hmi/nfc-scan`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rfid_uid: uid, gate, plate, vehicle_type: vtype }),
+        });
+        const result = await res.json();
+        if (!res.ok) {
+          const msg = result.detail || "Từ chối thẻ NFC";
+          appendLog("ERR", `NFC bị từ chối: ${msg}`);
+          showToast(msg);
+          if (tag) tag.textContent = `NFC TỪ CHỐI: ${uid}`;
+          await sendUartJson({ cmd: "lcd_text", l1: "TU CHOI THE NFC", l2: msg.slice(0, 16) });
+          return;
+        }
+
+        const servoId = gate === "RA" ? "out" : "in";
+        if (result.plate) {
+          document.getElementById("lcdPlateInput").value = result.plate.slice(0, 12);
+        }
+        if (result.vehicle_type) {
+          document.getElementById("lcdVTypeSelect").value = result.vehicle_type === "xe_tai" ? "TAI" : "O TO";
+        }
+        await sendLcdData();
+        await servoAction(servoId, "open");
+
+        if (result.action === "exit") {
+          const feeText = Number(result.fee || 0).toLocaleString("vi-VN");
+          const payText = result.payment_method === "wallet" ? "Ví" : "Tiền mặt";
+          appendLog("OK", `Mở cổng RA · ${result.member_name} · Phí ${feeText}đ (${payText})`);
+          showToast(`Mở cổng RA · Phí ${feeText}đ (${payText})`);
+        } else {
+          appendLog("OK", `Mở cổng VÀO · ${result.member_name} (${result.plate})`);
+          showToast(`Mở cổng VÀO · ${result.member_name}`);
+        }
+      } catch (err) {
+        appendLog("ERR", `Lỗi gọi Backend NFC: ${err.message}`);
+        showToast(`Thẻ NFC: ${uid} (Backend chưa bật)`);
       }
     }
 

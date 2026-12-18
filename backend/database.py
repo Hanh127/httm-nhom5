@@ -98,10 +98,22 @@ def init_db() -> None:
         execute_sql(conn, "ALTER TABLE members MODIFY password_hash VARCHAR(64) NOT NULL")
 
         # Repair databases created by an older schema that did not define
-        # created_at defaults. CREATE TABLE IF NOT EXISTS cannot update them.
+        # created_at / time_in defaults. CREATE TABLE IF NOT EXISTS cannot update them.
         execute_sql(
             conn,
             "ALTER TABLE transactions MODIFY created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP",
+        )
+        execute_sql(
+            conn,
+            "ALTER TABLE system_logs MODIFY created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP",
+        )
+        execute_sql(
+            conn,
+            "ALTER TABLE parking_sessions MODIFY time_in DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP",
+        )
+        execute_sql(
+            conn,
+            "ALTER TABLE members MODIFY created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP",
         )
         if not query_one(conn, "SHOW COLUMNS FROM transactions LIKE 'topup_request_id'"):
             execute_sql(
