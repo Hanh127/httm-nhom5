@@ -25,5 +25,5 @@
       "role": "overview"
     }
   ],
-  "dataset_dir": "../anh"
+  "dataset_dir": "../../tai_lieu/anh"
 }

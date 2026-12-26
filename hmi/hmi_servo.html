@@ -108,13 +108,16 @@
     .device-rail { overflow: hidden; }
     .servo-section { background: #fff3e9; }
     .lcd-section { background: #eef9f4; border-top: 1px solid var(--border); }
+    .light-section { background: #fffbeb; border-top: 1px solid var(--border); }
+    .light-section .pin-tag { background: var(--amber); color: var(--amber-ink); }
+    .light-section .pin-tag.is-on { background: var(--mint); color: var(--mint-ink); }
     .card-head { margin-bottom: 9px; }
     .view-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 11px; background: var(--page); }
     .view-picker button { min-height: 33px; padding: 4px 8px; border-color: transparent; background: transparent; color: var(--muted); }
     .view-picker button[aria-pressed="true"] { background: var(--paper); border-color: var(--border); color: var(--violet); }
     .servo-section .view-picker { background: #fde9dc; }
     .camera-views { display: grid; gap: 12px; }
-    .camera-views.is-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .camera-views.is-split { grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr); }
     .camera-panel { min-width: 0; }
     .ai-cam-head { margin: 7px 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
     .ai-preview-box {
@@ -123,6 +126,17 @@
       min-height: clamp(170px, 24vw, 290px); isolation: isolate;
     }
     .ai-preview-box img, .ai-preview-box video { display: none; max-width: 100%; height: auto; max-height: 430px; }
+    .ai-preview-box.is-zoomed {
+      position: fixed; inset: 16px; z-index: 50; max-height: none;
+      background: #120e1f; border-color: #8b5cf6; box-shadow: 0 20px 60px rgba(0,0,0,.6);
+    }
+    .ai-preview-box.is-zoomed img { max-height: calc(100vh - 48px); width: 100%; object-fit: contain; }
+    .btn-zoom-cam {
+      position: absolute; right: 10px; bottom: 10px; z-index: 4;
+      min-height: 28px; padding: 3px 9px; border-radius: 7px;
+      background: rgba(15, 23, 42, .8); color: #e2e8f0; border: 1px solid rgba(148,163,184,.4);
+      font-size: 11px;
+    }
     .ai-preview-box video { width: 100%; object-fit: contain; }
     .ai-placeholder { color: #e3dbf3; text-align: center; padding: 16px; }
     .ai-device-note { color: var(--muted); font-size: 12px; margin-top: 8px; overflow-wrap: anywhere; }
@@ -209,7 +223,7 @@
     @media (max-width: 900px) { .camera-views.is-split { grid-template-columns: 1fr; } }
     @media (max-width: 750px) {
       .workbench { grid-template-columns: 1fr; }
-      .camera-views.is-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .camera-views.is-split { grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr); }
     }
     @media (max-width: 590px) {
       .overview, .camera-views.is-split { grid-template-columns: 1fr; }
@@ -348,7 +362,7 @@
         <div class="card-head">
           <h2 id="cameraHeading">Camera &amp; nhận diện</h2>
           <div class="view-picker" role="group" aria-label="Chọn góc camera" data-view-for="cameraViews">
-            <button type="button" data-view="entry" aria-controls="entryCameraPanel" aria-pressed="true">Cổng vào</button>
+            <button type="button" data-view="entry" aria-controls="entryCameraPanel" aria-pressed="true">Đọc biển</button>
             <button type="button" data-view="yard" aria-controls="yardCameraPanel" aria-pressed="false">Toàn cảnh</button>
             <button type="button" data-view="all" aria-controls="cameraViews" aria-pressed="false">Cả hai</button>
           </div>
@@ -366,14 +380,14 @@
               <div class="ai-hud-corner ai-hud-bl"></div>
               <div class="ai-hud-corner ai-hud-br"></div>
               <div class="ai-live-pill"><span class="ai-live-dot"></span>LIVE SCAN</div>
-              <img id="aiPreviewImg1" alt="Camera cổng vào" />
+              <button type="button" class="btn-zoom-cam" onclick="toggleCamZoom(1, this)">Phóng to</button>
+              <img id="aiPreviewImg1" alt="Camera đọc biển số tại cổng" />
               <video id="aiWebcamVideo1" autoplay playsinline muted></video>
               <div class="ai-placeholder" id="aiPlaceholder1">Chưa bật Camera 1</div>
             </div>
             <div class="actions">
               <button type="button" class="btn-primary" onclick="recognizeFromCamera(1)">Quét biển số</button>
               <button type="button" class="btn-save" id="btnCamToggle1" onclick="toggleAiCamera(1)">Bật Cam 1</button>
-              <button type="button" class="btn-save" onclick="toggleBrowserWebcam(1)">Webcam máy</button>
               <label class="btn-save upload-action">Tải ảnh<input type="file" accept="image/*" onchange="recognizeUploadedFile(this)" /></label>
             </div>
             <details class="panel-disclosure camera-settings">
@@ -399,6 +413,7 @@
               <div class="ai-hud-corner ai-hud-bl"></div>
               <div class="ai-hud-corner ai-hud-br"></div>
               <div class="ai-live-pill"><span class="ai-live-dot"></span>LIVE 4 SLOTS</div>
+              <button type="button" class="btn-zoom-cam" onclick="toggleCamZoom(2, this)">Phóng to</button>
               <img id="aiPreviewImg2" alt="Camera toàn cảnh bốn ô đỗ" />
               <video id="aiWebcamVideo2" autoplay playsinline muted></video>
               <div id="roiDrawBox" class="roi-draw-box"></div>
@@ -407,7 +422,6 @@
             <div class="actions">
               <button type="button" class="btn-primary" onclick="recognizeFromCamera(2)">Quét ô đỗ</button>
               <button type="button" class="btn-save" id="btnCamToggle2" onclick="toggleAiCamera(2)">Bật Cam 2</button>
-              <button type="button" class="btn-save" onclick="toggleBrowserWebcam(2)">Webcam máy</button>
               <button type="button" id="btnCalibRoi" class="btn-save" onclick="startRoiCalibration()">Vẽ lại 4 ô đỗ</button>
             </div>
             <details class="panel-disclosure camera-settings">
@@ -427,19 +441,29 @@
           <div><dt>Biển số</dt><dd id="aiResPlate">--</dd></div>
           <div><dt>Loại xe · OCR gốc</dt><dd><span id="aiResType">--</span> · <span id="aiResRaw">--</span></dd></div>
           <div><dt>Độ tin cậy</dt><dd id="aiResConf">Xe 0% | Biển 0%</dd></div>
-          <div><dt>Có xe · Còn trống</dt><dd><span id="aiResParked">0 / 4</span> · <span id="aiResEmpty">4 / 4</span></dd></div>
+          <div><dt>Có xe · Còn trống</dt><dd><span id="aiResParked">-- / 4</span> · <span id="aiResEmpty">-- / 4</span></dd></div>
         </dl>
         <div class="actions">
           <span class="pin-tag" id="aiStatusTag" role="status">Sẵn sàng</span>
           <span class="pin-tag" id="nfcUidTag" role="status">NFC: Chờ quẹt thẻ</span>
+          <span class="pin-tag" id="entrySensorTag" role="status">Tiệm cận cổng vào: Chưa có tín hiệu UART</span>
+          <span class="pin-tag" id="mqttTag" role="status">MQTT · Chưa có dữ liệu</span>
+          <span class="pin-tag" id="exitSensorTag" role="status">Tiệm cận cổng ra: Chưa có tín hiệu UART</span>
           <button type="button" class="btn-save" onclick="loadAiCameras(true)">Dò lại camera</button>
         </div>
         <details class="panel-disclosure">
-          <summary>Đồng bộ AI với servo &amp; LCD</summary>
+          <summary>Xác nhận thẻ và đồng bộ LCD</summary>
           <div class="settings-body">
-            <label class="chk-row"><input type="checkbox" id="chkAiSyncLcd" checked />Tự đồng bộ biển số và ô đỗ lên LCD</label>
-            <label class="chk-row"><input type="checkbox" id="chkAiOpenGate" />Tự mở servo cổng vào khi đọc được biển số</label>
-            <div class="actions"><button type="button" class="btn-primary" onclick="applyLastAiToEsp32()">Đẩy kết quả AI lên LCD ngay</button></div>
+            <div class="camera-source">
+              <label for="plateGateSelect">Cổng đặt Cam 1 và đầu đọc NFC</label>
+              <select id="plateGateSelect" onchange="setPlateCameraGate(this)">
+                <option value="VAO">Cổng vào</option>
+                <option value="RA">Cổng ra</option>
+              </select>
+            </div>
+            <p class="ai-device-note">Hướng Cam 1 về đúng cổng đang dùng. Sau khi quẹt, giữ xe trước camera để xác nhận biển trên hai khung hình mới.</p>
+            <label class="chk-row"><input type="checkbox" id="chkAiSyncLcd" checked />Tự đồng bộ biển đã đối chiếu và ô đỗ lên LCD</label>
+            <div class="actions"><button type="button" class="btn-primary" onclick="applyLastAiToEsp32()">Gửi kết quả đang xem lên LCD</button></div>
           </div>
         </details>
         <p class="ai-device-note" id="aiCamDeviceNames">Đang dò thiết bị camera…</p>
@@ -501,6 +525,7 @@
                 <div class="field-group">
                   <label for="lcdVTypeSelect">Loại xe</label>
                   <select id="lcdVTypeSelect">
+                    <option value="">--</option>
                     <option value="O TO">Ô tô</option>
                     <option value="TAI">Xe tải</option>
                   </select>
@@ -508,11 +533,26 @@
               </div>
               <div class="field-group">
                 <label for="lcdPlateInput">Biển số xe</label>
-                <input id="lcdPlateInput" type="text" maxlength="12" value="61A-123.45" placeholder="61A-123.45" />
+                <input id="lcdPlateInput" type="text" maxlength="12" value="" placeholder="Chưa có dữ liệu" />
               </div>
               <div class="actions"><button type="button" class="btn-open" onclick="sendLcdData()">Cập nhật dữ liệu 3 màn LCD</button></div>
             </div>
           </details>
+        </section>
+
+        <section class="device-section light-section" aria-labelledby="lightHeading">
+          <div class="card-head">
+            <h2 id="lightHeading">Đèn chiếu sáng · BH1750</h2>
+            <span class="pin-tag">GPIO 19 · I²C</span>
+          </div>
+          <div class="actions" style="margin-bottom: 8px;">
+            <span class="pin-tag" id="luxTag" role="status">Ánh sáng: -- lx</span>
+            <span class="pin-tag" id="relayStateTag" role="status">Đèn: ĐANG TẮT</span>
+          </div>
+          <div class="actions">
+            <button type="button" id="btnRelayToggle" class="btn-primary" onclick="toggleRelayManual()">Bật đèn (Thủ công)</button>
+            <button type="button" id="btnLightAuto" class="btn-save" onclick="toggleLightAuto()" aria-pressed="true">Tự động BH1750: BẬT</button>
+          </div>
         </section>
         <p class="rail-event"><strong>Vừa xảy ra</strong><span id="latestEvent">HMI đang khởi tạo…</span></p>
       </div>
@@ -622,7 +662,7 @@
             </div>
 
             <div class="actions">
-              <button type="button" class="btn-open" onclick="servoAction('${s.id}', 'open')">Mở servo</button>
+              <span class="pin-tag">Mở qua tiệm cận và NFC</span>
               <button type="button" class="btn-close" onclick="servoAction('${s.id}', 'close')">Đóng servo</button>
             </div>
 
@@ -634,7 +674,7 @@
                   <span>Góc mở đã lưu <strong id="saved-open-${s.id}">${s.openAngle}°</strong></span>
                 </div>
                 <div class="slider-row">
-                  <label for="slider-${s.id}">Chỉnh góc tức thời (0°–180°)</label>
+                  <label for="slider-${s.id}">Góc muốn lưu (0°–180°)</label>
                   <input type="range" min="0" max="180" value="${s.angle}" id="slider-${s.id}"
                          oninput="onSliderInput('${s.id}', this.value)"
                          onchange="sendAngle('${s.id}', this.value)" />
@@ -659,12 +699,16 @@
       }).join("");
     }
 
+    let angleDrafts = { in: null, out: null };
+
     function updateServoUI(s) {
       const st = getStateInfo(s);
       document.getElementById(`arm-${s.id}`).style.transform = `rotate(${getBarrierVisualDeg(s)}deg)`;
       document.getElementById(`val-${s.id}`).textContent = `${s.angle}°`;
-      document.getElementById(`slider-${s.id}`).value = s.angle;
-      document.getElementById(`num-${s.id}`).value = s.angle;
+      const editAngle = angleDrafts[s.id] ?? s.angle;
+      document.getElementById(`slider-${s.id}`).value = editAngle;
+      const numberInput = document.getElementById(`num-${s.id}`);
+      if (document.activeElement !== numberInput) numberInput.value = editAngle;
       document.getElementById(`saved-closed-${s.id}`).textContent = `${s.closedAngle}°`;
       document.getElementById(`saved-open-${s.id}`).textContent = `${s.openAngle}°`;
       const lbl = document.getElementById(`state-${s.id}`);
@@ -678,8 +722,26 @@
         showToast(`ESP32 báo lỗi: ${data.error}`);
         return;
       }
+      if (typeof data.entryPresent === "boolean") {
+        entryPresent = data.entryPresent;
+        entryVisit = data.entryVisit;
+        document.getElementById("entrySensorTag").textContent = `Tiệm cận cổng vào: ${entryPresent ? "Có xe" : "Không có xe"}`;
+      }
+      if (typeof data.exitPresent === "boolean") {
+        exitPresent = data.exitPresent;
+        exitVisit = data.exitVisit;
+        document.getElementById("exitSensorTag").textContent = `Tiệm cận cổng ra: ${exitPresent ? "Có xe" : "Không có xe"}`;
+      }
+      if (data.event === "entry_open_result" && pendingEntry?.token === data.token) {
+        pendingEntry.resolve(data.accepted === true);
+        return;
+      }
+      if (data.event === "exit_open_result" && pendingExit?.token === data.token) {
+        pendingExit.resolve(data.accepted === true);
+        return;
+      }
       if (data.event === "nfc" && data.uid) {
-        handleNfcCardScan(data.uid);
+        handleNfcCardScan(data);
         return;
       }
       if (data.servos) {
@@ -702,7 +764,7 @@
         lcdState.l1 = data.lcd.l1 || "";
         lcdState.l2 = data.lcd.l2 || "";
         lcdState.gate = data.lcd.gate || "VAO";
-        lcdState.vtype = data.lcd.vtype || "O TO";
+        lcdState.vtype = data.lcd.vtype || "";
         lcdState.plate = data.lcd.plate || "";
         if (Array.isArray(data.lcd.slots) && data.lcd.slots.length === 4) {
           lcdState.slots = data.lcd.slots.map((v) => {
@@ -713,91 +775,262 @@
         if (typeof data.sensorAuto === "boolean") {
           lcdState.sensorAuto = data.sensorAuto;
         }
+        if (Array.isArray(data.distances) && data.distances.length === 4) {
+          lcdState.distances = data.distances.map((v) => (typeof v === "number" ? v : -1));
+          if (lcdState.sensorAuto && lastCamSlots.length === 4) {
+            updateOverviewResultUI({ slots: lastCamSlots });
+          }
+        }
         syncLcdInputs();
         renderLcdPreview();
       }
+      if (typeof data.relay === "boolean" || typeof data.lightAuto === "boolean" || typeof data.bh1750Ready === "boolean") {
+        if (typeof data.relay === "boolean") lightState.relay = data.relay;
+        if (typeof data.lightAuto === "boolean") lightState.auto = data.lightAuto;
+        if (typeof data.bh1750Ready === "boolean") lightState.bh1750Ready = data.bh1750Ready;
+        if (typeof data.lux === "number") lightState.lux = data.lux;
+        renderLightUI();
+      }
     }
 
-    async function handleNfcCardScan(uid) {
+    const lightState = {
+      relay: false,
+      auto: true,
+      bh1750Ready: false,
+      lux: null,
+    };
+
+    function renderLightUI() {
+      const luxTag = document.getElementById("luxTag");
+      const relayTag = document.getElementById("relayStateTag");
+      const btnToggle = document.getElementById("btnRelayToggle");
+      const btnAuto = document.getElementById("btnLightAuto");
+      if (!luxTag || !relayTag || !btnToggle || !btnAuto) return;
+
+      const isLampOn = lightState.relay;
+      luxTag.textContent = lightState.bh1750Ready && lightState.lux !== null
+        ? `Ánh sáng: ${lightState.lux.toFixed(1)} lx`
+        : (lightState.bh1750Ready ? "Ánh sáng: Đang đọc..." : "BH1750: Chưa kết nối");
+      relayTag.textContent = isLampOn ? "Đèn: ĐANG BẬT" : "Đèn: ĐANG TẮT";
+      relayTag.classList.toggle("is-on", isLampOn);
+      btnToggle.textContent = isLampOn ? "Tắt đèn (Thủ công)" : "Bật đèn (Thủ công)";
+      btnAuto.textContent = lightState.auto ? "Tự động BH1750: BẬT" : "Tự động BH1750: TẮT";
+      btnAuto.setAttribute("aria-pressed", String(lightState.auto));
+    }
+
+    async function toggleRelayManual() {
+      const next = !lightState.relay;
+      lightState.relay = next;
+      lightState.auto = false;
+      renderLightUI();
+      await sendUartJson({ cmd: "relay", state: next });
+      showToast(next ? "Đã bật đèn (Thủ công)" : "Đã tắt đèn (Thủ công)");
+    }
+
+    async function toggleLightAuto() {
+      const next = !lightState.auto;
+      lightState.auto = next;
+      renderLightUI();
+      await sendUartJson({ cmd: "light_auto", enabled: next });
+      showToast(next ? "Đã bật tự động đèn theo BH1750" : "Đã tắt tự động đèn");
+    }
+
+    let nfcScanPending = false;
+    let lastNfcUid = "";
+    let lastNfcSeenAt = 0;
+    let entryPresent = false;
+    let entryVisit = 0;
+    let exitPresent = false;
+    let exitVisit = 0;
+    let pendingEntry = null;
+    let pendingExit = null;
+
+    async function completeGate(apiBase, token, accepted, isEntry) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch(`${apiBase}/api/hmi/${isEntry ? "entry" : "exit"}-outcome`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token, accepted }),
+          });
+          if (res.ok) return;
+        } catch (_) { /* The same outcome can be sent again. */ }
+      }
+      throw new Error("Chưa lưu được phản hồi ESP32. Lượt chờ vẫn đang giữ chỗ.");
+    }
+
+    async function openVerifiedGate(gate, apiBase, result, event, connection) {
+      const isEntry = gate === "VAO";
+      const token = isEntry ? result.entry_token : result.exit_token;
+      const evVisit = isEntry ? event.entryVisit : event.exitVisit;
+      const evScan = isEntry ? event.entryScan : event.exitScan;
+      if (!token || (isEntry && (result.entry_visit !== evVisit || result.entry_scan !== evScan))) {
+        throw new Error("Kết quả backend không thuộc lượt quẹt hiện tại");
+      }
+      const curPresent = isEntry ? entryPresent : exitPresent;
+      const curVisit = isEntry ? entryVisit : exitVisit;
+      if (!curPresent || curVisit !== evVisit || !isConnected || writer !== connection) {
+        await completeGate(apiBase, token, false, isEntry);
+        throw new Error("Xe đã rời cảm biến hoặc UART đã đổi. Đã hủy lượt mở.");
+      }
+      const command = { cmd: isEntry ? "entry_open" : "exit_open", token, uid: event.uid, visit: evVisit, scan: evScan };
+      for (let attempt = 0; attempt < 2; attempt++) {
+        let timer;
+        const reply = new Promise(resolve => {
+          const holder = { token, resolve };
+          if (isEntry) pendingEntry = holder;
+          else pendingExit = holder;
+          timer = setTimeout(() => resolve(null), 800);
+        });
+        try {
+          if (!await sendUartJson(command, connection)) {
+            if (attempt === 0) {
+              await completeGate(apiBase, token, false, isEntry);
+              throw new Error("UART đã ngắt. Đã hủy lượt mở.");
+            }
+            break;
+          }
+          const accepted = await reply;
+          if (accepted === null) continue;
+          await completeGate(apiBase, token, accepted, isEntry);
+          if (!accepted) throw new Error("ESP32 từ chối mở: không còn xe hoặc lượt quẹt đã thay đổi");
+          return;
+        } finally {
+          clearTimeout(timer);
+          if (isEntry) pendingEntry = null;
+          else pendingExit = null;
+        }
+      }
+      throw new Error("Chưa nhận xác nhận mở cổng từ ESP32. Kiểm tra lượt trên trang quản trị.");
+    }
+
+    async function handleNfcCardScan(event) {
+      const uid = event.uid;
+      let gate = plateCameraGate;
+      if (event.exitPresent && !event.entryPresent) gate = "RA";
+      else if (event.entryPresent && !event.exitPresent) gate = "VAO";
+      const visitVal = gate === "VAO" ? event.entryVisit : event.exitVisit;
+      const scanVal = gate === "VAO" ? event.entryScan : event.exitScan;
+      const presentVal = gate === "VAO" ? event.entryPresent : event.exitPresent;
+      const scanKey = `${uid}:${gate}:${visitVal}`;
+      const now = performance.now();
+      const repeated = lastNfcUid === scanKey && now - lastNfcSeenAt < 2200;
+      lastNfcUid = scanKey;
+      lastNfcSeenAt = now;
+      if (repeated || nfcScanPending || settingPlateCameraGate || !isConnected || !writer) return;
+
       const tag = document.getElementById("nfcUidTag");
-      if (tag) tag.textContent = `NFC: ${uid}`;
-      appendLog("OK", `Quẹt thẻ NFC (PN532): ${uid}`);
-
-      const gate = document.getElementById("lcdGateSelect")?.value || "VAO";
-      const vtypeUi = document.getElementById("lcdVTypeSelect")?.value || "O TO";
-      const vtype = vtypeUi === "TAI" ? "xe_tai" : "oto";
-      const aiPlate = lastAiResult?.plate_number || "";
-      const inputPlate = document.getElementById("lcdPlateInput")?.value?.trim() || "";
-      const plate = aiPlate || inputPlate;
-
+      if (!presentVal || !visitVal || !scanVal) {
+        tag.textContent = `NFC: Chờ xe vào vùng tiệm cận cổng ${gate === "VAO" ? "vào" : "ra"}`;
+        return;
+      }
+      if (!aiCamOpen[1] || browserStreams[1]) {
+        tag.textContent = "NFC: Cần Cam 1 trên server AI";
+        showToast("Bật Cam 1 trên server AI và quẹt lại thẻ");
+        return;
+      }
+      const gateSelect = document.getElementById("plateGateSelect");
+      const scanWriter = writer;
+      let approved = false;
+      nfcScanPending = true;
+      gateSelect.disabled = true;
+      tag.textContent = gate === "VAO" ? `NFC (VAO): Đang xác nhận biển · ${uid}` : `NFC (RA): Đang xử lý xe ra · ${uid}`;
+      appendLog("SYS", gate === "VAO" ? `NFC VAO: đang chờ khung hình mới cho thẻ ${uid}` : `NFC RA: đang xử lý lượt ra cho thẻ ${uid}`);
       const apiBase = window.location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
       try {
+        if (gate !== plateCameraGate) {
+          const gRes = await fetch(`${apiBase}/api/ai/camera/1/plate_gate`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ gate }),
+          });
+          if (!gRes.ok) throw new Error("Chưa đổi được cổng Cam 1");
+          const gData = await gRes.json();
+          updatePlateCameraGate(gData.gate);
+        }
         const res = await fetch(`${apiBase}/api/hmi/nfc-scan`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ rfid_uid: uid, gate, plate, vehicle_type: vtype }),
+          body: JSON.stringify(
+            gate === "VAO"
+              ? { rfid_uid: uid, gate, entry_visit: event.entryVisit, entry_scan: event.entryScan }
+              : { rfid_uid: uid, gate }
+          ),
         });
         const result = await res.json();
         if (!res.ok) {
-          const msg = result.detail || "Từ chối thẻ NFC";
-          appendLog("ERR", `NFC bị từ chối: ${msg}`);
-          showToast(msg);
-          if (tag) tag.textContent = `NFC TỪ CHỐI: ${uid}`;
-          await sendUartJson({ cmd: "lcd_text", l1: "TU CHOI THE NFC", l2: msg.slice(0, 16) });
-          return;
+          throw new Error(typeof result.detail === "string" ? result.detail : "Không xác nhận được lượt quẹt NFC");
         }
-
-        const servoId = gate === "RA" ? "out" : "in";
-        if (result.plate) {
+        if (result.ok !== true || result.gate !== gate || !result.plate ||
+            result.rfid_uid?.toUpperCase() !== uid.toUpperCase()) {
+          throw new Error("Phản hồi đối chiếu không khớp với lượt quẹt");
+        }
+        if (result.action === "exit" && result.payment_method === "cash" &&
+            !window.confirm(`Xe ${result.plate} · Đã thu ${Number(result.fee).toLocaleString("vi-VN")}đ tiền mặt? Xác nhận để mở cổng ra.`)) {
+          await completeGate(apiBase, result.exit_token, false, false);
+          throw new Error("Chưa thu tiền mặt. Quẹt lại để tiếp tục.");
+        }
+        approved = true;
+        await openVerifiedGate(gate, apiBase, result, event, scanWriter);
+        if (!isConnected || writer !== scanWriter) throw new Error("Kết nối UART đã thay đổi");
+        if (document.getElementById("chkAiSyncLcd").checked) {
+          document.getElementById("lcdGateSelect").value = gate;
           document.getElementById("lcdPlateInput").value = result.plate.slice(0, 12);
-        }
-        if (result.vehicle_type) {
           document.getElementById("lcdVTypeSelect").value = result.vehicle_type === "xe_tai" ? "TAI" : "O TO";
+          await sendLcdData(scanWriter);
         }
-        await sendLcdData();
-        await servoAction(servoId, "open");
+        tag.textContent = `NFC: ${result.plate} · Đã gửi lệnh mở cổng ${gate}`;
 
         if (result.action === "exit") {
           const feeText = Number(result.fee || 0).toLocaleString("vi-VN");
           const payText = result.payment_method === "wallet" ? "Ví" : "Tiền mặt";
-          appendLog("OK", `Mở cổng RA · ${result.member_name} · Phí ${feeText}đ (${payText})`);
-          showToast(`Mở cổng RA · Phí ${feeText}đ (${payText})`);
+          appendLog("OK", `NFC khớp ${result.plate} · Gửi lệnh mở cổng RA · Phí ${feeText}đ (${payText})`);
+          showToast(`Đã gửi lệnh mở cổng RA · Phí ${feeText}đ (${payText})`);
         } else {
-          appendLog("OK", `Mở cổng VÀO · ${result.member_name} (${result.plate})`);
-          showToast(`Mở cổng VÀO · ${result.member_name}`);
+          appendLog("OK", `NFC khớp ${result.plate} · Gửi lệnh mở cổng VÀO · ${result.member_name}`);
+          showToast(`Đã gửi lệnh mở cổng VÀO · ${result.member_name}`);
         }
       } catch (err) {
-        appendLog("ERR", `Lỗi gọi Backend NFC: ${err.message}`);
-        showToast(`Thẻ NFC: ${uid} (Backend chưa bật)`);
+        const message = err.message;
+        tag.textContent = `NFC: ${message}`;
+        appendLog("ERR", `NFC ${gate}: ${message}`);
+        showToast(message);
+        if (!approved) {
+          try {
+            await sendUartJson({ cmd: "lcd_text", l1: "CHUA MO CONG", l2: "KIEM TRA THE/XE" }, scanWriter);
+          } catch (uartError) {
+            appendLog("ERR", uartError.message);
+          }
+        }
+      } finally {
+        nfcScanPending = false;
+        gateSelect.disabled = false;
       }
     }
 
-    async function sendUartJson(payload) {
+    async function sendUartJson(payload, connection = writer) {
       const line = JSON.stringify(payload);
       appendLog("TX", line);
-      if (!isConnected || !writer) return false;
+      if (!isConnected || !connection || connection !== writer) return false;
       const encoder = new TextEncoder();
-      await writer.write(encoder.encode(line + "\n"));
+      await connection.write(encoder.encode(line + "\n"));
       return true;
     }
 
     function onSliderInput(id, val) {
       const s = SERVOS.find((x) => x.id === id);
-      s.angle = clampAngle(val);
+      angleDrafts[id] = clampAngle(val);
       updateServoUI(s);
     }
 
     function stepAngle(id, delta) {
       const s = SERVOS.find((x) => x.id === id);
-      sendAngle(id, s.angle + delta);
+      const angle = angleDrafts[id] ?? s.angle;
+      sendAngle(id, angle + delta);
     }
 
     async function sendAngle(id, rawAngle) {
-      const s = SERVOS.find((x) => x.id === id);
       const angle = clampAngle(rawAngle);
-      s.angle = angle;
-      updateServoUI(s);
-      await sendUartJson({ cmd: "angle", id, angle });
+      onSliderInput(id, angle);
     }
 
     async function servoAction(id, action) {
@@ -812,17 +1045,21 @@
 
     async function saveAngle(id, mode) {
       const s = SERVOS.find((x) => x.id === id);
-      if (!isConnected) {
-        if (mode === "closed") s.closedAngle = s.angle;
-        else s.openAngle = s.angle;
-        updateServoUI(s);
+      const angle = angleDrafts[id] ?? s.angle;
+      try {
+        if (!await sendUartJson({ cmd: "save", id, mode, angle })) {
+          showToast("Kết nối UART để lưu góc vào ESP32");
+          return;
+        }
+        showToast(`Đã gửi góc ${mode === "closed" ? "đóng" : "mở"} ${angle}° · Kiểm tra mục góc đã lưu`);
+      } catch (err) {
+        showToast(`Không gửi được góc qua UART: ${err.message}`);
       }
-      await sendUartJson({ cmd: "save", id, mode, angle: s.angle });
-      showToast(`Đã lưu góc ${mode === "closed" ? "Đóng" : "Mở"} = ${s.angle}°`);
     }
 
     async function resetServo(id) {
       const s = SERVOS.find((x) => x.id === id);
+      angleDrafts[id] = null;
       if (!isConnected) {
         s.closedAngle = 0;
         s.openAngle = 90;
@@ -907,12 +1144,18 @@
     async function disconnectUart() {
       keepReading = false;
       hasVerifiedEsp32 = false;
+      entryPresent = false;
+      entryVisit = 0;
+      exitPresent = false;
+      exitVisit = 0;
+      document.getElementById("entrySensorTag").textContent = "Tiệm cận cổng vào: Chưa có tín hiệu UART";
+      document.getElementById("exitSensorTag").textContent = "Tiệm cận cổng ra: Chưa có tín hiệu UART";
+      setConnectionStatus(false);
       try {
         if (reader) await reader.cancel();
         if (writer) { writer.releaseLock(); writer = null; }
         if (serialPort) { await serialPort.close(); serialPort = null; }
       } catch (_) { }
-      setConnectionStatus(false);
       appendLog("SYS", "Đã ngắt kết nối UART.");
       showToast("Đã ngắt kết nối UART");
     }
@@ -923,9 +1166,10 @@
       l1: "",
       l2: "",
       gate: "VAO",
-      vtype: "O TO",
-      plate: "61A-123.45",
+      vtype: "",
+      plate: "",
       slots: [0, 0, 0, 0],
+      distances: [-1, -1, -1, -1],
       sensorAuto: false,
       screenIdx: 0,
     };
@@ -1008,8 +1252,8 @@
           l1 = `CON CHO: ${emptyCnt}/4`;
           l2 = `CONG: ${lcdState.gate}`;
         } else if (lcdState.screenIdx === 1) {
-          l1 = `XE: ${lcdState.vtype}`;
-          l2 = `BS: ${lcdState.plate}`;
+          l1 = `XE: ${lcdState.vtype || "--"}`;
+          l2 = `BS: ${lcdState.plate || "--"}`;
         } else {
           l1 = `CHO TRONG: ${emptyCnt}/4`;
           l2 = [0, 1, 2, 3].map((i) => `${i + 1}:${(SLOT_META[lcdState.slots[i]] || SLOT_META[0]).ch}`).join(" ");
@@ -1046,7 +1290,7 @@
       showToast("LCD về chế độ mặc định (3 màn x 3s)");
     }
 
-    async function sendLcdData() {
+    async function sendLcdData(connection = writer) {
       lcdState.gate = document.getElementById("lcdGateSelect").value;
       lcdState.vtype = document.getElementById("lcdVTypeSelect").value;
       lcdState.plate = document.getElementById("lcdPlateInput").value.trim().slice(0, 12);
@@ -1057,7 +1301,7 @@
         vtype: lcdState.vtype,
         plate: lcdState.plate,
         slots: lcdState.slots,
-      });
+      }, connection);
       showToast("Đã cập nhật dữ liệu 3 màn LCD");
     }
 
@@ -1077,6 +1321,41 @@
     const browserStreams = { 1: null, 2: null };
     let lastAiResult = null;
     let lastSyncedPlate = "";
+    let plateCameraGate = "VAO";
+    let settingPlateCameraGate = false;
+
+    function updatePlateCameraGate(gate) {
+      plateCameraGate = gate === "RA" ? "RA" : "VAO";
+      document.getElementById("plateGateSelect").value = plateCameraGate;
+    }
+
+    async function setPlateCameraGate(select) {
+      settingPlateCameraGate = true;
+      select.disabled = true;
+      try {
+        const res = await fetch("/api/ai/camera/1/plate_gate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ gate: select.value }),
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.detail || "Không đổi được cổng của Cam 1");
+        updatePlateCameraGate(result.gate);
+      } catch (err) {
+        updatePlateCameraGate(plateCameraGate);
+        showToast(err.message);
+      } finally {
+        settingPlateCameraGate = false;
+        select.disabled = false;
+      }
+    }
+
+    function toggleCamZoom(camId, btn) {
+      const box = document.getElementById(`aiPreviewBox${camId}`);
+      if (!box) return;
+      const zoomed = box.classList.toggle("is-zoomed");
+      if (btn) btn.textContent = zoomed ? "Thu nhỏ" : "Phóng to";
+    }
 
     function showAiImage(camId, src) {
       stopBrowserWebcam(camId, false);
@@ -1199,6 +1478,9 @@
         for (const camId of [1, 2]) {
           const sel = document.getElementById(`aiCamSelect${camId}`);
           const info = conn[String(camId)];
+          if (camId === 1 && info?.plate_gate && !settingPlateCameraGate && !nfcScanPending) {
+            updatePlateCameraGate(info.plate_gate);
+          }
           const prevVal = (info && info.source) ? info.source : document.getElementById(`aiCamSource${camId}`).value;
           const hadUserChoice = aiCamOpen[camId] || sel.dataset.userPicked === "1" || Boolean(info && info.source);
           sel.innerHTML = html;
@@ -1248,6 +1530,11 @@
       if (aiCamOpen[camId]) {
         await fetch(`/api/ai/camera/${camId}/close`, { method: "POST" });
         aiCamOpen[camId] = false;
+        if (camId === 2) {
+          lastCamSlots = [];
+          lastOverviewSlotsKey = "";
+          void syncOverview([3,3,3,3]);
+        }
         btn.textContent = `Bật Cam ${camId}`;
         clearAiImage(camId, `Đã tắt Camera ${camId}`);
         tag.textContent = `Đã tắt Camera ${camId}`;
@@ -1265,6 +1552,7 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || `Không mở được Cam ${camId}`);
         aiCamOpen[camId] = true;
+        if (camId === 1) updatePlateCameraGate(data.plate_gate);
         btn.textContent = `Tắt Cam ${camId}`;
         tag.textContent = `Cam ${camId} (#${source}) đang chạy${liveAi ? " + AI Live" : ""}`;
         showAiImage(camId, `/api/ai/camera/${camId}/stream?t=${Date.now()}`);
@@ -1299,7 +1587,7 @@
       if (!data) return;
       lastAiResult = data;
       document.getElementById("aiResType").textContent = data.vehicle_label || "--";
-      document.getElementById("aiResPlate").textContent = data.plate_number || (data.vehicle_type ? "Đang đọc biển..." : "--");
+      document.getElementById("aiResPlate").textContent = data.plate_number || (data.vehicle_type ? "Chưa đọc được biển" : "--");
       document.getElementById("aiResRaw").textContent = data.plate_raw || "--";
       document.getElementById("aiResConf").textContent =
         `Xe ${((data.vehicle_conf || 0) * 100).toFixed(0)}% | Biển ${((data.plate_conf || 0) * 100).toFixed(0)}%`;
@@ -1309,17 +1597,14 @@
         tag.textContent = `Đã đọc: ${data.plate_number}`;
       } else if (data.vehicle_type) {
         tag.textContent = `Phát hiện: ${data.vehicle_label}`;
-      } else if (!fromLive) {
+      } else if (!fromLive || aiCamOpen[1]) {
         tag.textContent = "Không thấy xe/biển số";
       }
 
       if (data.plate_number && data.plate_number !== lastSyncedPlate) {
         lastSyncedPlate = data.plate_number;
-        if (document.getElementById("chkAiSyncLcd").checked) {
+        if (document.getElementById("chkAiSyncLcd").checked && isConnected) {
           await applyLastAiToEsp32();
-        }
-        if (document.getElementById("chkAiOpenGate").checked) {
-          await servoAction("in", "open");
         }
       }
     }
@@ -1373,19 +1658,70 @@
       reader.readAsDataURL(file);
     }
 
+    async function updateTelemetry() {
+      const tag = document.getElementById("mqttTag");
+      try {
+        const res = await fetch("/api/hmi/telemetry", {signal: AbortSignal.timeout(2500)});
+        if (!res.ok) throw new Error();
+        const state = await res.json();
+        tag.textContent = state.online
+          ? `MQTT · Vào: ${state.entryPresent ? "có xe" : "trống"} · Ra: ${state.exitPresent ? "có xe" : "trống"}`
+          : "MQTT · Chưa có dữ liệu";
+      } catch (_) {
+        tag.textContent = "MQTT · Mất kết nối backend";
+      }
+    }
+    if (location.protocol !== "file:") setInterval(updateTelemetry, 3000);
+
     let lastOverviewSlotsKey = "";
+    let lastCamSlots = [];
+    let syncedSlots = "", syncBusy = false, lastSync = 0;
+    async function syncOverview(slots) {
+      const key = slots.join(",");
+      if (syncBusy || (syncedSlots === key && Date.now() - lastSync < 15000)) return;
+      syncBusy = true;
+      const base = location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
+      try {
+        const res = await fetch(base + "/api/hmi/slots", {
+          method: "POST", headers: {"Content-Type":"application/json"},
+          signal: AbortSignal.timeout(4000),
+          body: JSON.stringify({slots: slots.map((value, i) => ({
+            slot_id: i+1, status: ["empty","occupied","misaligned","error"][value],
+            distance_cm: lcdState.sensorAuto && lcdState.distances[i] >= 0 ? lcdState.distances[i] : null
+          }))})
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        syncedSlots = key;
+        lastSync = Date.now();
+      } catch (err) {
+        appendLog("ERR", "Chưa đồng bộ ô đỗ: " + err.message);
+      } finally {
+        syncBusy = false;
+      }
+    }
 
     async function updateOverviewResultUI(data) {
-      if (!data || !Array.isArray(data.slots)) return;
-      const occ = data.occupied_count ?? data.slots.filter((v) => v === 1).length;
-      const empty = data.empty_count ?? (4 - occ);
+      if (!data || !Array.isArray(data.slots) || data.slots.length !== 4) return;
+      lastCamSlots = data.slots.map((v) => v === 2 ? 2 : (v ? 1 : 0));
+      const mergedSlots = lastCamSlots.map((camOcc, idx) => {
+        if (camOcc === 2) return 2;
+        const d = lcdState.distances[idx];
+        if (!camOcc) return lcdState.sensorAuto && d > 0 && d <= 12 ? 1 : 0;
+        if (lcdState.sensorAuto && typeof d === "number" && d >= 0 && (d < 2.5 || d > 12.0)) {
+          return 2; // Camera thấy có xe nhưng HC-SR04 báo lệch khoảng cách -> Đỗ lệch ô
+        }
+        return 1;
+      });
+      const occ = mergedSlots.filter((v) => v !== 0).length;
+      const empty = 4 - occ;
       document.getElementById("aiResParked").textContent = `${occ} / 4`;
       document.getElementById("aiResEmpty").textContent = `${empty} / 4`;
 
-      const key = data.slots.join(",");
+      void syncOverview(mergedSlots);
+      const key = mergedSlots.join(",");
       if (key !== lastOverviewSlotsKey) {
         lastOverviewSlotsKey = key;
-        lcdState.slots = data.slots.map((v) => (v ? 1 : 0));
+        lcdState.slots = mergedSlots;
         renderSlotToggles();
         renderLcdPreview();
         if (document.getElementById("chkAiSyncLcd").checked && isConnected) {
@@ -1477,7 +1813,18 @@
             const res = await fetch(`/api/ai/camera/${camId}/latest`);
             if (res.ok) {
               const data = await res.json();
-              if (data.updated_at) {
+              if (data.signal_lost) {
+                if (camId === 2) {
+                  document.getElementById("aiResParked").textContent = "-- / 4";
+                  document.getElementById("aiResEmpty").textContent = "-- / 4";
+                  lastOverviewSlotsKey = "";
+                  lastCamSlots = [];
+                  void syncOverview([3,3,3,3]);
+                } else {
+                  await updateAiResultUI({}, true);
+                  document.getElementById("aiStatusTag").textContent = "Cam 1 mất tín hiệu";
+                }
+              } else if (data.updated_at) {
                 if (camId === 2) await updateOverviewResultUI(data);
                 else await updateAiResultUI(data, true);
               }

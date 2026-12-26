@@ -115,6 +115,17 @@ def init_db() -> None:
             conn,
             "ALTER TABLE members MODIFY created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP",
         )
+        if not query_one(conn, "SHOW COLUMNS FROM parking_sessions LIKE 'entry_token'"):
+            execute_sql(conn, """
+                ALTER TABLE parking_sessions
+                  MODIFY status ENUM('parked', 'awaiting_cash', 'completed', 'alert_mismatch',
+                                     'entry_pending', 'entry_cancelled') NOT NULL DEFAULT 'parked',
+                  ADD COLUMN entry_token CHAR(36) NULL UNIQUE
+            """)
+
+        if not query_one(conn, "SHOW COLUMNS FROM parking_sessions LIKE 'exit_token'"):
+            execute_sql(conn, "ALTER TABLE parking_sessions ADD COLUMN exit_token CHAR(36) NULL UNIQUE")
+
         if not query_one(conn, "SHOW COLUMNS FROM transactions LIKE 'topup_request_id'"):
             execute_sql(
                 conn,

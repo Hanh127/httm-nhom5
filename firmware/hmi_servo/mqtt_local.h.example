@@ -1,0 +1,6 @@
+#pragma once
+#define PARKING_SSID "replace-me"
+#define PARKING_WIFI_PASSWORD "replace-me"
+#define PARKING_BROKER_URI "mqtt://192.168.1.10:1883"
+#define PARKING_MQTT_USER "parking_device"
+#define PARKING_MQTT_PASSWORD "replace-me"

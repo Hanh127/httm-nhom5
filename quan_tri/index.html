@@ -489,6 +489,8 @@
               <select id="statusFilter" aria-label="Lọc trạng thái gửi xe" onchange="loadSessions()">
                 <option value="all">Tất cả trạng thái</option>
                 <option value="completed">Thành công</option>
+                <option value="entry_pending">Chờ mở cổng vào</option>
+                <option value="exit_pending">Chờ mở cổng ra</option>
                 <option value="parked">Đang gửi</option>
                 <option value="alert_mismatch">Cảnh báo</option>
               </select>
@@ -592,6 +594,8 @@
 
     function statusPill(status) {
       if (status === "completed") return '<span class="status-pill st-ok">Thành công</span>';
+      if (status === "entry_pending") return '<span class="status-pill">Chờ mở cổng vào</span>';
+      if (status === "exit_pending") return '<span class="status-pill">Chờ mở cổng ra</span>';
       if (status === "parked") return '<span class="status-pill">Đang gửi</span>';
       if (status === "awaiting_cash") return '<span class="status-pill">Chờ thanh toán</span>';
       return '<span class="status-pill st-err">Cảnh báo</span>';

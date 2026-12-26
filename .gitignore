@@ -10,3 +10,6 @@ snapshots/
 anh_preview/
 .vscode/
 .idea/
+firmware/hmi_servo/mqtt_local.h
+firmware/hmi_servo/build/
+backend/.env

@@ -45,7 +45,9 @@ CREATE TABLE IF NOT EXISTS parking_sessions (
   time_out DATETIME NULL,
   fee BIGINT NOT NULL DEFAULT 0,
   payment_method ENUM('wallet', 'cash', 'none') NOT NULL DEFAULT 'none',
-  status ENUM('parked', 'awaiting_cash', 'completed', 'alert_mismatch') NOT NULL DEFAULT 'parked',
+  status ENUM('parked', 'awaiting_cash', 'completed', 'alert_mismatch', 'entry_pending', 'entry_cancelled') NOT NULL DEFAULT 'parked',
+  exit_token CHAR(36) NULL UNIQUE,
+  entry_token CHAR(36) NULL UNIQUE,
   CONSTRAINT fk_sessions_card FOREIGN KEY (rfid_uid) REFERENCES cards(rfid_uid) ON UPDATE CASCADE,
   CONSTRAINT fk_sessions_slot FOREIGN KEY (slot_id) REFERENCES parking_slots(slot_id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
